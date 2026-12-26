@@ -1,0 +1,1722 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>技术小屋 · 设置</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script>
+/* 主题跟随博客（PaperMod）：pref-theme = light|dark，未设置则跟系统。首屏前置，避免闪色 */
+(function () {
+  try {
+    var t = localStorage.getItem('pref-theme');
+    var dark = t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  } catch (e) {}
+})();
+</script>
+<style>
+  * { box-sizing: border-box; }
+  /* PaperMod 主题变量（与 themes/PaperMod/assets/css/core/theme-vars.css 对齐） */
+  :root {
+    --gap: 24px; --radius: 8px;
+    --theme: rgb(255, 255, 255); --entry: rgb(255, 255, 255);
+    --primary: rgb(30, 30, 30); --secondary: rgb(108, 108, 108);
+    --tertiary: rgb(214, 214, 214); --content: rgb(31, 31, 31);
+    --code-bg: rgb(245, 245, 245); --border: rgb(238, 238, 238);
+    --accent: #4f46e5; --danger: #d84348; --ok: #1a9d4b; --warn: #b45309;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --theme: rgb(29, 30, 32); --entry: rgb(46, 46, 51);
+    --primary: rgb(218, 218, 219); --secondary: rgb(155, 156, 157);
+    --tertiary: rgb(65, 66, 68); --content: rgb(196, 196, 197);
+    --code-bg: rgb(55, 56, 62); --border: rgb(51, 51, 51);
+    --accent: #8b93ff; --danger: #e5484d; --ok: #4ec97a; --warn: #f0b429;
+    color-scheme: dark;
+  }
+  body {
+    margin: 0; background: var(--theme); color: var(--content);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px; line-height: 1.65; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 820px; margin: 0 auto; padding: var(--gap) 16px 72px; }
+  .hidden { display: none !important; }
+
+  /* 顶栏 */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--theme); border-bottom: 1px solid var(--border);
+  }
+  .topbar-in {
+    max-width: 820px; margin: 0 auto; padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; row-gap: 6px;
+  }
+  .brand { font-weight: 600; font-size: 15px; color: var(--primary); white-space: nowrap; }
+  .me { display: flex; align-items: center; gap: 10px; margin-left: auto; min-width: 0; }
+  .ident { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+  .ident img {
+    width: 30px; height: 30px; border-radius: 50%; background: var(--tertiary);
+    display: block; object-fit: cover; flex: none;
+  }
+  .ident .nm {
+    font-size: 14px; color: var(--secondary); max-width: 52vw;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ident .nm b { color: var(--primary); font-weight: 600; }
+  .ident .nm .at { color: var(--secondary); }
+
+  /* 卡片：复刻 PaperMod .post-entry */
+  .card {
+    background: var(--entry); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: var(--gap); margin-bottom: var(--gap);
+    transition: transform .25s ease, border-color .25s ease;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--tertiary); }
+  .card-title { font-size: 16px; font-weight: 600; margin: 0 0 4px; color: var(--primary); }
+  .card-sub { font-size: 13px; color: var(--secondary); margin: 0 0 14px; }
+  .muted { color: var(--secondary); font-size: 13px; }
+  .id-line { font-size: 12px; margin-top: 4px; }
+
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+  .row.between { justify-content: space-between; }
+  .row.center { justify-content: center; }
+  .grow { flex: 1; min-width: 180px; }
+
+  input[type=text], select, textarea {
+    width: 100%; font: inherit; font-size: 14px; color: var(--content);
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px;
+  }
+  select { width: auto; max-width: 100%; }
+  .sel { flex: none; }
+  input[type=text]::placeholder, textarea::placeholder { color: var(--secondary); opacity: .8; }
+  input[type=text]:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  textarea {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; resize: vertical;
+  }
+
+  .btn {
+    font: inherit; font-size: 13px; line-height: 1; padding: 9px 13px; border-radius: 8px;
+    border: 1px solid var(--tertiary); background: transparent; color: var(--primary);
+    cursor: pointer; transition: .15s; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--secondary); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--theme); }
+  .btn.primary:hover { opacity: .88; }
+  .btn.danger { color: var(--danger); border-color: var(--danger); }
+  .btn.danger:hover { background: var(--danger); color: #fff; }
+  .btn.small { padding: 6px 9px; font-size: 12px; }
+
+  /* 标签页 */
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .tab {
+    font: inherit; font-size: 14px; line-height: 1; padding: 9px 15px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--entry); color: var(--primary);
+    cursor: pointer; transition: .15s;
+  }
+  .tab:hover { border-color: var(--tertiary); }
+  .tab.active { background: var(--primary); border-color: var(--primary); color: var(--theme); }
+
+  /* 全局提示条 / 加载 / 消息 */
+  .notice {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; margin-bottom: var(--gap); font-size: 13px; color: var(--primary);
+  }
+  .notice.good { border-color: var(--ok); }
+  .notice.bad { border-color: var(--danger); }
+  .notice-x {
+    border: none; background: transparent; color: var(--secondary);
+    cursor: pointer; font-size: 16px; line-height: 1; padding: 0 2px; flex: none;
+  }
+  .loading { text-align: center; padding: 48px 0; }
+  .msg { font-size: 12px; margin-left: 4px; overflow-wrap: anywhere; }
+  .msg.ok, .ok { color: var(--ok); }
+  .msg.err, .err { color: var(--danger); }
+
+  /* 未登录 */
+  .login { text-align: center; padding: 44px 20px; }
+  .login-lead { margin: 0 0 18px; color: var(--primary); }
+  .login .row { justify-content: center; }
+
+  /* 子区块 / 说明 */
+  .sub { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 12px; background: var(--code-bg); }
+  .sub-title { font-size: 14px; font-weight: 600; color: var(--primary); margin: 0 0 4px; }
+  .note {
+    font-size: 12px; color: var(--secondary); background: var(--code-bg);
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+    margin-top: 12px; line-height: 1.65;
+  }
+  .warn { font-size: 12px; color: var(--warn); margin: 4px 0 8px; }
+
+  /* 头像 + 名号芯片（沿用旧后台风格） */
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 3px 8px;
+    border: 1px solid var(--border); background: var(--code-bg); border-radius: 999px;
+    font-size: 13px; margin: 3px; max-width: 100%; min-width: 0;
+  }
+  .chip.has-img { padding-left: 3px; }
+  .chip img { width: 24px; height: 24px; border-radius: 50%; background: var(--tertiary); flex: none; object-fit: cover; }
+  .chip .cn { color: var(--primary); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+  .chip .cg { color: var(--secondary); font-size: 12px; flex: none; }
+  .chip .ctag {
+    font-size: 10px; line-height: 16px; padding: 0 6px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--secondary); background: var(--tertiary);
+    white-space: nowrap; flex: none;
+  }
+  .chip .x { cursor: pointer; color: var(--danger); font-weight: 700; padding: 0 3px; line-height: 1; flex: none; }
+  .chip .x:hover { opacity: .75; }
+  .chips { display: inline-flex; flex-wrap: wrap; align-items: center; min-width: 0; }
+  .friends-chips { display: flex; flex-wrap: wrap; margin-top: 4px; }
+  .field-label { flex: none; font-size: 13px; color: var(--secondary); }
+  .tags { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
+  .tag {
+    display: inline-block; font-size: 12px; line-height: 1.6; padding: 1px 8px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--secondary); background: var(--tertiary);
+    white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle;
+  }
+  .tag.tag-on { border-color: var(--ok); color: var(--ok); background: transparent; }
+
+  /* 键值行（账号信息 / 绑定详情） */
+  .kv { display: flex; gap: 10px; align-items: flex-start; padding: 3px 0; }
+  .kv-label { flex: 0 0 108px; font-size: 13px; color: var(--secondary); }
+  .kv-value { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+  /* 身份绑定卡片 */
+  .bind-head { margin-top: 0; margin-bottom: 2px; }
+  .bind-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ident-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+  .ident-row img { width: 36px; height: 36px; border-radius: 50%; background: var(--tertiary); object-fit: cover; flex: none; }
+
+  /* 文章卡片 */
+  .art-head { margin-top: 0; }
+  .art-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .art-title b { overflow-wrap: anywhere; }
+  .art-actions { margin: 0; }
+  #articleList > .sub:first-child { margin-top: 12px; }
+
+  /* 成员与账号 */
+  .acc-binds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .acc-bind { border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--entry); min-width: 0; }
+  .acc-bind-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .sub.account.is-self { border-color: var(--accent); }
+
+  code {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 5px;
+    padding: 1px 5px; font-size: 12px;
+  }
+
+  @media (max-width: 640px) {
+    .acc-binds { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding: 16px 12px 56px; }
+    .topbar-in { padding: 10px 12px; }
+    .card { padding: 16px; }
+    .tabs .tab { flex: 1; text-align: center; }
+    .kv { flex-direction: column; gap: 0; }
+    .kv-label { flex: none; }
+    .chip .cn { max-width: 150px; }
+    .art-actions { width: 100%; }
+    .login { padding: 32px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand">技术小屋 · 设置</div>
+    <div class="me" id="meBox"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div id="notice" class="notice hidden" role="status"></div>
+
+  <div id="loading" class="loading muted hidden">加载中…</div>
+
+  <!-- 未登录 -->
+  <div id="login" class="card login hidden">
+    <p class="login-lead">请先用小屋账号登录（GitHub 或 TD 均可，首次登录会自动创建小屋账号）</p>
+    <p id="loginMsg" class="err hidden" style="margin:0 0 12px"></p>
+    <div class="row">
+      <button type="button" class="btn primary" id="loginGithub">用 GitHub 登录</button>
+      <button type="button" class="btn" id="loginTd">用 TD 登录</button>
+    </div>
+    <p class="muted" style="margin:8px 0 0">登录态仅保存在本浏览器的 localStorage 中。</p>
+  </div>
+
+  <!-- 登录后 -->
+  <div id="app" class="hidden">
+
+    <div class="tabs" role="tablist" aria-label="设置分区">
+      <button type="button" class="tab active" data-tab="profile" role="tab" aria-selected="true">个人资料</button>
+      <button type="button" class="tab hidden" data-tab="admin" id="adminTab" role="tab" aria-selected="false">管理</button>
+    </div>
+
+    <!-- ========== 个人资料 ========== -->
+    <div id="panel-profile" class="panel" role="tabpanel">
+      <section class="card">
+        <h2 class="card-title">显示名</h2>
+        <p class="card-sub">独立的小屋显示名，可以与 GitHub / TD 的昵称不同，只用于小屋页面展示。</p>
+        <div class="row">
+          <input type="text" id="nameInput" class="grow" maxlength="32" placeholder="输入显示名（最多 32 个字符）" autocomplete="off">
+          <button type="button" class="btn primary" id="nameSave">保存</button>
+          <span class="msg" id="nameMsg"></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">账号信息</h2>
+        <div id="accountInfo"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">身份绑定</h2>
+        <p class="card-sub">GitHub 与 TD 可以分别绑定到同一个小屋账号；绑定后才能用对应方式登录，并参与对应的组织 / 团队判定。</p>
+        <div id="bindNote" class="note hidden"></div>
+        <div id="bindGithub" class="sub"></div>
+        <div id="bindTd" class="sub"></div>
+        <div class="note">
+          解绑当前登录方式后，当前浏览器会话在过期前仍有效，下次登录只能用剩余方式。至少保留一个登录方式；最后一个管理员账号也不能解绑其管理员身份。
+        </div>
+      </section>
+    </div>
+
+    <!-- ========== 管理 ========== -->
+    <div id="panel-admin" class="panel hidden" role="tabpanel">
+      <section class="card">
+        <h2 class="card-title">密文文章</h2>
+        <p class="card-sub">
+          管理已注册的密文文章：人员 ACL、TD team、GitHub org 与离线密钥。
+          ACL 人员可写 <code>gh:用户名</code>、<code>td:邮箱或 sub</code>、<code>acct:账号 ID</code>；
+          旧数据中的裸字符串按 GitHub 用户名或邮箱匹配。
+        </p>
+        <div id="articleList"><p class="muted">加载中…</p></div>
+
+        <div class="sub" id="createBox">
+          <h3 class="sub-title">创建 / 注册文章</h3>
+          <p class="card-sub" style="margin-bottom:10px">生成新密钥与手动注册共用下面的文章 id、ACL、TD team 和 GitHub org。</p>
+          <div class="row">
+            <input type="text" id="artId" placeholder="文章 id（可选；留空自动生成 ULID；手动注册时必填）" autocomplete="off">
+          </div>
+          <div class="row">
+            <input type="text" id="artAcl" placeholder="ACL 人员，逗号分隔：gh:alice, td:alice@example.com, acct:xxx；裸用户名按 GitHub，邮箱按 TD" autocomplete="off">
+          </div>
+          <div class="row">
+            <input type="text" id="artTeams" class="grow" value="tdstudio" placeholder="TD team，逗号分隔" autocomplete="off">
+            <input type="text" id="artOrgs" class="grow" value="tdstud1o" placeholder="GitHub org，逗号分隔" autocomplete="off">
+          </div>
+
+          <div class="sub">
+            <div class="row">
+              <b class="muted">无密钥 · 生成</b>
+              <button type="button" class="btn primary" id="genBtn">生成密钥 JSON</button>
+              <span class="msg" id="genMsg"></span>
+            </div>
+            <p class="warn">密钥已写入 KV，此 JSON 仅此一次显示，请本地加密/离线保存。</p>
+            <div id="genOut" class="hidden">
+              <textarea id="genJson" rows="5" readonly spellcheck="false" aria-label="生成的密钥 JSON"></textarea>
+              <div class="row" id="genActions">
+                <button type="button" class="btn small" id="genCopy">复制 JSON</button>
+                <button type="button" class="btn small" id="genDownload">下载 .key.json</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sub">
+            <div class="row"><b class="muted">有密钥 · 手动注册（注册 / 迁移）</b></div>
+            <div class="row">
+              <input type="text" id="artK" placeholder="k_article（base64，由 author 工具输出）" autocomplete="off">
+            </div>
+            <div class="row">
+              <input type="text" id="artIv" placeholder="iv（base64）" autocomplete="off">
+            </div>
+            <div class="row">
+              <button type="button" class="btn" id="regBtn">注册文章</button>
+              <span class="msg" id="regMsg"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">成员与账号</h2>
+        <p class="card-sub">绑定由用户在「个人资料」里登录后发起；不按邮箱自动合并；若身份已绑其他账号，需此处先解绑。</p>
+        <div id="accountList"><p class="muted">加载中…</p></div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">好友名单 <span class="muted" style="font-weight:400">（手动 · 实时生效）</span></h2>
+        <p class="card-sub">好友名单用于背景图池的「朋友」判定；添加后立即生效。</p>
+        <div class="row">
+          <input type="text" id="friendInput" class="grow" placeholder="GitHub 用户名或邮箱，如 alice / alice@example.com" autocomplete="off">
+          <button type="button" class="btn primary" id="friendAdd">＋ 添加好友</button>
+          <span class="msg" id="friendMsg"></span>
+        </div>
+        <div id="friendList" class="chips friends-chips"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= 配置与状态 ================= */
+  const BLOG = 'https://blog.tmoc.qzz.io';
+  const SKEY = 'blog_session';            // 当前会话（请求头 x-session 的值）
+  const LEGACY_SKEY = 'blog_admin_session'; // 旧版管理后台用的 key，仅做一次性迁移
+  const BG_ME_KEY = 'tmoc_bg_me';          // 博客背景图池的 /api/me 缓存
+  const NAME_TTL = 7 * 24 * 3600 * 1000;   // GitHub 用户名 -> 显示名 本地缓存 7 天
+
+  let ME = null;              // /api/me 的最新结果
+  let CURRENT_TAB = 'profile';
+  let ADMIN_LOADED = false;   // 管理页是否已拉取过数据（懒加载）
+  let EVENTS_BOUND = false;
+  let noticeTimer = null;
+
+  /* ================= 通用小工具 ================= */
+  function $(id) { return document.getElementById(id); }
+
+  function elem(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+
+  function button(text, cls) {
+    const b = elem('button', 'btn' + (cls ? ' ' + cls : ''), text);
+    b.type = 'button';
+    return b;
+  }
+
+  function flash(node, text, good) {
+    if (!node) return;
+    node.textContent = text;
+    node.className = 'msg ' + (good ? 'ok' : 'err');
+    setTimeout(function () {
+      if (node.textContent === text) node.textContent = '';
+    }, 3000);
+  }
+
+  function busy(btn, label) {
+    if (!btn) return function () {};
+    const old = btn.textContent;
+    btn.disabled = true;
+    if (label) btn.textContent = label;
+    return function () { btn.disabled = false; btn.textContent = old; };
+  }
+
+  function avatarUrl(gid, size) {
+    return 'https://github.com/' + encodeURIComponent(gid) + '.png?size=' + (size || 64);
+  }
+
+  /* 毫秒时间戳（或时间字符串）→ 本地时间 YYYY-MM-DD HH:mm */
+  function fmtTime(v) {
+    if (v === null || v === undefined || v === '' || v === 0 || v === '0') return '—';
+    let d;
+    if (typeof v === 'number') d = new Date(v);
+    else if (/^\d+$/.test(String(v))) d = new Date(Number(v));
+    else d = new Date(String(v));
+    if (isNaN(d.getTime())) return String(v);
+    const p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function safeFileName(name) {
+    const s = String(name === null || name === undefined ? '' : name)
+      .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim();
+    return s || 'key';
+  }
+
+  function providerLabel(p) {
+    const m = { github: 'GitHub', td: 'TD', platform: 'TD（平台）' };
+    return m[String(p || '').toLowerCase()] || (p ? String(p) : '—');
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) resolve(); else reject(new Error('copy failed'));
+    });
+  }
+
+  function downloadJson(filename, data) {
+    const text = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  /* ================= 本地会话（localStorage 用 try 包住，兼容隐私模式） ================= */
+  function getSession() {
+    try { return localStorage.getItem(SKEY) || ''; } catch (e) { return ''; }
+  }
+  function setSession(v) {
+    try { if (v) localStorage.setItem(SKEY, v); } catch (e) {}
+  }
+  function removeLocal(key) {
+    try { localStorage.removeItem(key); } catch (e) {}
+  }
+  function clearSession() {
+    removeLocal(SKEY);
+    removeLocal(BG_ME_KEY);
+  }
+
+  /* 老后台的 blog_admin_session → 新 key（仅在 blog_session 缺失时迁移） */
+  function migrateLegacySession() {
+    try {
+      const old = localStorage.getItem(LEGACY_SKEY);
+      if (old && !localStorage.getItem(SKEY)) {
+        localStorage.setItem(SKEY, old);
+        localStorage.removeItem(LEGACY_SKEY);
+      }
+    } catch (e) {}
+  }
+
+  function logout() {
+    // 退出：清掉会话和博客背景池的 /api/me 缓存，然后整页重载回到未登录态
+    removeLocal(SKEY);
+    removeLocal(BG_ME_KEY);
+    location.reload();
+  }
+
+  /* ================= API 封装 ================= */
+  /* 每个请求都带上 x-session（没有会话时为空串），并统一返回 { ok, status, body } */
+  function api(path, opts) {
+    opts = opts || {};
+    const headers = Object.assign({}, opts.headers || {});
+    headers['x-session'] = getSession();
+    const init = Object.assign({}, opts, { headers: headers });
+    if (!init.method || init.method === 'GET') init.cache = 'no-store';
+    return fetch(BLOG + path, init).then(async function (r) {
+      let body = null;
+      try { body = await r.json(); } catch (e) {}
+      return { ok: r.ok, status: r.status, body: body };
+    }).catch(function () {
+      // 网络失败 / CORS 失败 / 断网：status 0，交给 friendlyError 给出中文提示
+      return { ok: false, status: 0, body: null };
+    });
+  }
+
+  function sendJson(method, path, data) {
+    return api(path, {
+      method: method,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+  }
+
+  /* 后端错误码 → 友好中文（后端没给已知码时，保留原始错误码，便于排查） */
+  const ERROR_TEXT = {
+    // 会话 / 通用
+    bad_session: '登录已失效，请重新登录',
+    no_session: '请先登录',
+    unauthorized: '请先登录',
+    relogin_required: '请重新登录',
+    forbidden: '需要管理员权限，或权限已失效',
+    not_found: '资源不存在',
+    account_not_found: '找不到对应的小屋账号，请重新登录后再试',
+    bad_body: '请求参数不合法',
+    bad_op: '不支持的操作',
+    bad_provider: '不支持的登录方式',
+    bad_role: '角色只能是管理员或成员',
+    bad_name: '显示名不合法（不能为空，最长 32 个字符）',
+    bad_identity: '没有拿到可用的身份标识，请重试',
+    bad_state: '登录状态无效，请重新登录',
+    missing_params: '登录回调参数不完整，请重试',
+    missing_code: '缺少登录码，请重新登录',
+    expired_or_used: '登录码已过期或已使用，请重新登录',
+    missing_article: '缺少文章 id',
+    method_not_allowed: '不支持的请求方式',
+    platform_not_configured: 'TD 登录暂未配置',
+    access_denied: '已取消授权',
+    // 身份绑定
+    last_identity: '至少保留一个登录方式，不能解绑最后一个身份',
+    last_admin: '这是最后一个管理员账号，请先给账号保留/绑定一个管理员身份',
+    not_bound: '未绑定',
+    already_bound: '这个账号已经绑定过该登录方式，请先解绑再绑定',
+    github_bound_elsewhere: '这个 GitHub 身份已经绑定到其他小屋账号，请管理员先在「成员与账号」里解绑',
+    td_bound_elsewhere: '这个 TD 身份已经绑定到其他小屋账号，请管理员先在「成员与账号」里解绑'
+  };
+
+  function errorCode(r) {
+    const b = r && r.body;
+    if (!b) return '';
+    const e = b.error !== undefined && b.error !== null ? b.error : b.code;
+    return e === undefined || e === null ? '' : String(e).trim();
+  }
+
+  function friendlyError(r, prefix) {
+    const code = errorCode(r);
+    if (code) {
+      if (ERROR_TEXT[code]) return ERROR_TEXT[code];
+      if (/[\u4e00-\u9fff]/.test(code)) return code; // 后端直接给中文时原样显示
+      return (prefix ? prefix + '：' : '操作失败：') + code;
+    }
+    const st = r && r.status;
+    if (!st) return '网络连接失败，请检查网络后重试';
+    if (st === 401) return '请重新登录';
+    if (st === 403) return '没有权限执行该操作';
+    if (st === 404) return '接口或资源不存在';
+    if (st === 429) return '操作太频繁，请稍后再试';
+    if (st >= 500) return '服务器错误（HTTP ' + st + '）';
+    return (prefix ? prefix + '：' : '操作失败：') + 'HTTP ' + st;
+  }
+
+  /* ================= 顶部提示 / 视图切换 ================= */
+  function showNotice(text, good) {
+    const n = $('notice');
+    if (!n) return;
+    n.replaceChildren();
+    n.appendChild(elem('span', '', text));
+    const x = elem('button', 'notice-x', '×');
+    x.type = 'button';
+    x.title = '关闭';
+    x.setAttribute('aria-label', '关闭提示');
+    x.onclick = function () { n.classList.add('hidden'); };
+    n.appendChild(x);
+    n.classList.remove('hidden');
+    n.classList.toggle('good', good === true);
+    n.classList.toggle('bad', good !== true);
+    if (noticeTimer) clearTimeout(noticeTimer);
+    if (good === true) {
+      noticeTimer = setTimeout(function () { n.classList.add('hidden'); }, 6000);
+    }
+  }
+
+  function showLoading(text) {
+    $('login').classList.add('hidden');
+    $('app').classList.add('hidden');
+    const l = $('loading');
+    l.textContent = text || '加载中…';
+    l.classList.remove('hidden');
+  }
+
+  function showLogin(reason) {
+    $('loading').classList.add('hidden');
+    $('app').classList.add('hidden');
+    $('login').classList.remove('hidden');
+    const lm = $('loginMsg');
+    lm.textContent = reason || '';
+    lm.classList.toggle('hidden', !reason);
+    $('meBox').replaceChildren();
+    ME = null;
+  }
+
+  function loginUrl(provider) {
+    return BLOG + '/api/auth/authorize?provider=' + provider +
+      '&redirect=' + encodeURIComponent(location.href) + '&admin=0';
+  }
+
+  /* 会话失效：清本地会话并切回登录页 */
+  function sessionLost() {
+    clearSession();
+    showLogin('登录已失效，请重新登录');
+  }
+
+  /* ================= 登录回跳参数处理 ================= */
+  /* 处理 ?session_code= / 旧 ?session= / ?linked=github|td，并把这些参数从地址栏移除。
+     返回需要显示的提示（可为 null）。 */
+  async function handleUrlParams() {
+    const url = new URL(location.href);
+    const p = url.searchParams;
+    const code = p.get('session_code');
+    const legacy = p.get('session');
+    const linked = p.get('linked');
+
+    let removed = false;
+    if (code !== null) { p.delete('session_code'); removed = true; }
+    if (legacy !== null) { p.delete('session'); removed = true; }
+    if (linked !== null) { p.delete('linked'); removed = true; }
+    if (removed) {
+      const q = p.toString();
+      try {
+        history.replaceState({}, '', url.pathname + (q ? '?' + q : '') + url.hash);
+      } catch (e) {}
+    }
+
+    let notice = null;
+    if (linked === 'github') notice = { text: '已成功绑定 GitHub。', good: true };
+    else if (linked === 'td') notice = { text: '已成功绑定 TD。', good: true };
+
+    if (code) {
+      // 一次性 code 换 session（GET /api/session?code=...），用后即焚
+      const r = await api('/api/session?code=' + encodeURIComponent(code));
+      if (r.ok && r.body && r.body.ok === true && r.body.session) {
+        setSession(r.body.session);
+        removeLocal(BG_ME_KEY);
+        return notice;
+      }
+      notice = notice || { text: '登录码已过期或已失效，请重新登录。', good: false };
+      if (legacy) { setSession(legacy); removeLocal(BG_ME_KEY); }
+      return notice;
+    }
+
+    // 兼容旧参数 ?session=<token>
+    if (legacy) {
+      setSession(legacy);
+      removeLocal(BG_ME_KEY);
+    }
+    return notice;
+  }
+
+  /* ================= 顶栏 ================= */
+  function renderTopbar() {
+    const box = $('meBox');
+    box.replaceChildren();
+    if (!ME) return;
+
+    const ident = elem('span', 'ident');
+    const avatar = ME.avatar_url ||
+      (ME.bindings && ME.bindings.github && ME.bindings.github.avatar) ||
+      (ME.github_login ? avatarUrl(ME.github_login, 44) : '');
+    if (avatar) {
+      const img = document.createElement('img');
+      img.src = avatar;
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = function () { this.style.display = 'none'; };
+      ident.appendChild(img);
+    }
+    const nm = elem('span', 'nm');
+    nm.appendChild(elem('b', '', ME.name || ME.github_login || ME.github_id || '（未命名）'));
+    const primary = ME.github_id || ME.github_login || ME.acct || '';
+    if (primary) {
+      nm.appendChild(document.createTextNode(' '));
+      nm.appendChild(elem('span', 'at', '@' + primary));
+    }
+    ident.appendChild(nm);
+    box.appendChild(ident);
+
+    const out = button('退出', 'small');
+    out.onclick = logout;
+    box.appendChild(out);
+  }
+
+  /* ================= GitHub 显示名缓存与读取 ================= */
+  function nameCacheGet(gid) {
+    try {
+      const c = JSON.parse(localStorage.getItem('ghname:' + String(gid).toLowerCase()) || 'null');
+      if (c && c.name && Date.now() - c.ts < NAME_TTL) return c.name;
+    } catch (e) {}
+    return null;
+  }
+  function nameCacheSet(gid, name) {
+    try {
+      localStorage.setItem('ghname:' + String(gid).toLowerCase(), JSON.stringify({ name: name, ts: Date.now() }));
+    } catch (e) {}
+  }
+  /* 先用用户名占位；查到 GitHub 显示名后替换（失败则保留用户名） */
+  function fillName(gid, node) {
+    const key = String(gid || '');
+    if (!key) return;
+    const cached = nameCacheGet(key);
+    if (cached) { node.textContent = cached; return; }
+    fetch('https://api.github.com/users/' + encodeURIComponent(key), {
+      headers: { Accept: 'application/vnd.github+json' }
+    }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (j) {
+      if (j && j.name) {
+        nameCacheSet(key, j.name);
+        if (node.isConnected) node.textContent = j.name;
+      }
+    }).catch(function () {});
+  }
+
+  /* 头像 + 名称 + @login 芯片（onRemove 传入时带 ×） */
+  function ghChip(login, tag, onRemove, title) {
+    const c = elem('span', 'chip has-img');
+    c.title = title || ('gh:' + login);
+    const img = document.createElement('img');
+    img.src = avatarUrl(login, 64);
+    img.alt = '';
+    img.loading = 'lazy';
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = function () { this.style.display = 'none'; };
+    c.appendChild(img);
+    const name = elem('span', 'cn', login);
+    fillName(login, name);
+    c.appendChild(name);
+    c.appendChild(elem('span', 'cg', '@' + login));
+    if (tag) c.appendChild(elem('span', 'ctag', tag));
+    if (onRemove) {
+      const x = elem('span', 'x', '×');
+      x.title = '移除';
+      x.onclick = onRemove;
+      c.appendChild(x);
+    }
+    return c;
+  }
+
+  /* 纯文本芯片（TD / 小屋账号 / team / org / 好友） */
+  function textChip(text, tag, onRemove, title) {
+    const c = elem('span', 'chip');
+    c.title = title || String(text);
+    c.appendChild(elem('span', 'cn', text));
+    if (tag) c.appendChild(elem('span', 'ctag', tag));
+    if (onRemove) {
+      const x = elem('span', 'x', '×');
+      x.title = '移除';
+      x.onclick = onRemove;
+      c.appendChild(x);
+    }
+    return c;
+  }
+
+  /* ACL 条目芯片：按前缀推断来源；旧裸字符串含 @ 视为邮箱，否则视为 GitHub 用户名 */
+  function aclChip(entry, onRemove) {
+    const s = String(entry === null || entry === undefined ? '' : entry);
+    if (s.indexOf('gh:') === 0) {
+      const login = s.slice(3);
+      return login ? ghChip(login, 'GitHub', onRemove, s) : textChip('（空）', 'GitHub', onRemove, s);
+    }
+    if (s.indexOf('td:') === 0) return textChip(s.slice(3), 'TD', onRemove, s);
+    if (s.indexOf('acct:') === 0) return textChip(s.slice(3), '小屋账号', onRemove, s);
+    if (s.indexOf('@') >= 0) return textChip(s, '旧', onRemove, s);
+    return s ? ghChip(s, '旧', onRemove, s) : textChip('（空）', '旧', onRemove, s);
+  }
+
+  /* 只读标签组（orgs / teams） */
+  function tagsNode(values) {
+    const wrap = elem('span', 'tags');
+    const list = Array.isArray(values)
+      ? values.map(function (v) { return String(v === null || v === undefined ? '' : v); })
+          .filter(function (v) { return v !== ''; })
+      : [];
+    if (!list.length) {
+      wrap.appendChild(elem('span', 'muted', '—'));
+      return wrap;
+    }
+    list.forEach(function (v) { wrap.appendChild(elem('span', 'tag', v)); });
+    return wrap;
+  }
+
+  /* 键值行：label + 纯文本或 DOM 节点 */
+  function kvRow(label, value) {
+    const row = elem('div', 'kv');
+    row.appendChild(elem('span', 'kv-label', label));
+    const v = elem('div', 'kv-value');
+    if (value instanceof Node) v.appendChild(value);
+    else v.textContent = (value === null || value === undefined || value === '') ? '—' : String(value);
+    row.appendChild(v);
+    return row;
+  }
+
+  /* ================= 个人资料 ================= */
+  function renderProfile() {
+    if (!ME) return;
+    $('nameInput').value = ME.name || '';
+    renderAccountInfo();
+    renderBindings();
+  }
+
+  function renderAccountInfo() {
+    const box = $('accountInfo');
+    box.replaceChildren();
+    const b = ME.bindings || null;
+    const gh = b && b.github;
+    const td = b && b.td;
+
+    box.appendChild(kvRow('小屋账号 ID', ME.acct || '—'));
+
+    let boundText;
+    if (b) {
+      const names = [];
+      if (gh) names.push('GitHub');
+      if (td) names.push('TD');
+      boundText = names.length ? names.join('、') : '无';
+    } else {
+      boundText = '—';
+    }
+    box.appendChild(kvRow('已绑定登录方式', boundText));
+    if (ME.provider) box.appendChild(kvRow('当前会话来源', providerLabel(ME.provider)));
+
+    box.appendChild(kvRow('主身份', ME.github_id || '—'));
+    if (ME.github_login) box.appendChild(kvRow('GitHub 登录名', '@' + ME.github_login));
+    box.appendChild(kvRow('邮箱', ME.email || (td && td.email) || '—'));
+    box.appendChild(kvRow('权限', ME.is_admin === true ? '管理员' : '成员'));
+    box.appendChild(kvRow('好友', ME.is_friend === true ? '是' : '否'));
+    box.appendChild(kvRow('我的 TD teams', tagsNode(ME.teams)));
+    box.appendChild(kvRow('我的 GitHub orgs', tagsNode(ME.gh_orgs)));
+  }
+
+  function renderBindings() {
+    const note = $('bindNote');
+    if (!ME.bindings) {
+      note.textContent = '当前会话来自旧版登录，暂时读不到身份绑定信息；请退出后用 GitHub 或 TD 重新登录。';
+      note.classList.remove('hidden');
+    } else {
+      note.classList.add('hidden');
+    }
+    renderBindingCard($('bindGithub'), 'github');
+    renderBindingCard($('bindTd'), 'td');
+  }
+
+  function renderBindingCard(box, provider) {
+    const label = provider === 'github' ? 'GitHub' : 'TD';
+    const data = ME.bindings && ME.bindings[provider];
+    box.replaceChildren();
+
+    const head = elem('div', 'row between bind-head');
+    const title = elem('div', 'bind-title');
+    title.appendChild(elem('b', '', label));
+    title.appendChild(elem('span', 'tag' + (data ? ' tag-on' : ''), data ? '已绑定' : '未绑定'));
+    head.appendChild(title);
+    box.appendChild(head);
+
+    if (provider === 'github') {
+      if (data) {
+        const idRow = elem('div', 'ident-row');
+        const av = data.avatar || (data.login ? avatarUrl(data.login, 40) : '');
+        if (av) {
+          const img = document.createElement('img');
+          img.src = av;
+          img.alt = '';
+          img.referrerPolicy = 'no-referrer';
+          img.onerror = function () { this.style.display = 'none'; };
+          idRow.appendChild(img);
+        }
+        idRow.appendChild(elem('b', '', data.login ? '@' + data.login : '—'));
+        box.appendChild(idRow);
+        box.appendChild(kvRow('名称', data.name || '—'));
+        box.appendChild(kvRow('所属 org', tagsNode(data.orgs)));
+        box.appendChild(kvRow('绑定时间', fmtTime(data.bound_at)));
+      } else {
+        box.appendChild(elem('p', 'muted', '尚未绑定 GitHub。绑定后可用 GitHub 身份登录，并参与 GitHub ACL / org 判定。'));
+      }
+    } else {
+      if (data) {
+        box.appendChild(kvRow('邮箱', data.email || '—'));
+        box.appendChild(kvRow('名称', data.name || '—'));
+        box.appendChild(kvRow('TD teams', tagsNode(data.teams)));
+        if (data.github_login) box.appendChild(kvRow('GitHub 登录名', '@' + data.github_login));
+        box.appendChild(kvRow('绑定时间', fmtTime(data.bound_at)));
+      } else {
+        box.appendChild(elem('p', 'muted', '尚未绑定 TD。绑定后可用 TD 账号登录，并参与 TD team 判定。'));
+      }
+    }
+
+    const actions = elem('div', 'row');
+    if (data) {
+      const btn = button('解绑 ' + label, 'danger small');
+      btn.onclick = function () { unbindSelf(provider, btn); };
+      actions.appendChild(btn);
+    } else {
+      const btn = button('绑定 ' + label, 'primary small');
+      btn.onclick = function () { startBind(provider, btn); };
+      actions.appendChild(btn);
+    }
+    box.appendChild(actions);
+  }
+
+  /* 刷新 /api/me（不整页刷新）。失败返回 null；会话失效时自动回到登录页。 */
+  async function refreshMe() {
+    const r = await api('/api/me');
+    if (!r.ok) {
+      showNotice('刷新账号信息失败：' + friendlyError(r), false);
+      return null;
+    }
+    const b = r.body;
+    if (!b || b.ok !== true) {
+      showNotice('刷新账号信息失败：响应格式异常', false);
+      return null;
+    }
+    if (b.logged_in !== true) {
+      clearSession();
+      showLogin('登录已失效，请重新登录');
+      return null;
+    }
+    ME = b;
+    renderTopbar();
+    return ME;
+  }
+
+  async function saveName() {
+    if (!ME) return;
+    const inp = $('nameInput');
+    const btn = $('nameSave');
+    const msg = $('nameMsg');
+    // 与后端一致的轻度归一：压缩连续空白；空名 / 超长前端先拦一下
+    const name = String(inp.value || '').replace(/\s+/g, ' ').trim();
+    if (!name) { flash(msg, '显示名不能为空', false); inp.focus(); return; }
+    if (name.length > 32) { flash(msg, '显示名最长 32 个字符', false); inp.focus(); return; }
+
+    const done = busy(btn, '保存中…');
+    const r = await sendJson('POST', '/api/account/name', { name: name });
+    done();
+    if (r.ok && r.body && r.body.ok === true) {
+      const saved = (typeof r.body.name === 'string' && r.body.name.trim()) ? r.body.name.trim() : name;
+      ME.name = saved;
+      inp.value = saved;
+      renderTopbar();
+      flash(msg, '已保存', true);
+    } else {
+      flash(msg, friendlyError(r, '保存失败'), false);
+    }
+  }
+
+  /* 发起绑定：拿一次性授权链接，然后整页跳走（回跳带 ?linked=<provider>） */
+  async function startBind(provider, btn) {
+    const label = provider === 'github' ? 'GitHub' : 'TD';
+    const done = busy(btn, '跳转中…');
+    const r = await sendJson('POST', '/api/auth/link/start', {
+      provider: provider,
+      redirect: location.origin + location.pathname
+    });
+    done();
+
+    if (!r.ok || (r.body && r.body.ok === false)) {
+      alert('绑定 ' + label + ' 失败：' + friendlyError(r, '绑定失败'));
+      return;
+    }
+    const url = r.body && r.body.url;
+    if (!url || typeof url !== 'string') {
+      alert('绑定 ' + label + ' 失败：服务端没有返回跳转地址');
+      return;
+    }
+    try {
+      const u = new URL(url, location.href);
+      if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('bad protocol');
+      location.href = u.toString();
+    } catch (e) {
+      alert('绑定 ' + label + ' 失败：返回的跳转地址不合法');
+    }
+  }
+
+  /* 自己解绑：不预先禁用，交给服务端校验 last_identity / last_admin 并展示对应中文 */
+  async function unbindSelf(provider, btn) {
+    const label = provider === 'github' ? 'GitHub' : 'TD';
+    if (!confirm('解绑 ' + label + '？\n解绑后，当前浏览器会话在过期前仍然有效，下次登录只能用剩余的登录方式。')) return;
+
+    const done = busy(btn, '解绑中…');
+    const r = await sendJson('POST', '/api/auth/unbind', { provider: provider });
+    done();
+    if (!r.ok || (r.body && r.body.ok === false)) {
+      showNotice(friendlyError(r, '解绑失败'), false);
+      return;
+    }
+    const me = await refreshMe();
+    renderProfile();
+    syncAdminTab();
+    if (me) showNotice('已解绑 ' + label + '。', true);
+  }
+
+  /* ================= 标签页 ================= */
+  function switchTab(name) {
+    if (name !== 'profile' && name !== 'admin') name = 'profile';
+    if (name === 'admin' && !(ME && ME.is_admin === true)) name = 'profile';
+    CURRENT_TAB = name;
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      const on = t.getAttribute('data-tab') === name;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $('panel-profile').classList.toggle('hidden', name !== 'profile');
+    $('panel-admin').classList.toggle('hidden', name !== 'admin');
+    if (name === 'admin' && !ADMIN_LOADED) {
+      ADMIN_LOADED = true;
+      loadAdmin();
+    }
+  }
+
+  /* 根据 ME.is_admin 同步「管理」标签页；若自己被降级为非管理员则收起并回到个人资料 */
+  function syncAdminTab() {
+    const isAdmin = !!(ME && ME.is_admin === true);
+    $('adminTab').classList.toggle('hidden', !isAdmin);
+    if (!isAdmin) {
+      ADMIN_LOADED = false;
+      if (CURRENT_TAB === 'admin') switchTab('profile');
+      else $('panel-admin').classList.add('hidden');
+    }
+  }
+
+  function startApp() {
+    $('loading').classList.add('hidden');
+    $('login').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    renderTopbar();
+    $('adminTab').classList.toggle('hidden', !(ME && ME.is_admin === true));
+    switchTab('profile');
+    renderProfile();
+  }
+
+  /* ================= 管理页 ================= */
+  function loadAdmin() {
+    // 三块并行加载，互不阻塞；某个接口 403 只影响它自己的区块
+    loadArticles();
+    loadAccounts();
+    loadFriends();
+  }
+
+  /* 列表加载失败统一处理：401 回登录；403 时刷新 /api/me 确认权限是否被撤销 */
+  async function listFail(r, box, retry) {
+    if (r.status === 401) {
+      sessionLost();
+      return;
+    }
+    if (r.status === 403) {
+      const me = await refreshMe();
+      if (me) syncAdminTab();
+      if (!me || me.is_admin !== true) return; // 已无管理员权限，管理页已收起
+    }
+    box.replaceChildren(elem('p', 'muted', '加载失败：' + friendlyError(r)));
+    if (retry) {
+      const row = elem('div', 'row');
+      const b = button('重试', 'small');
+      b.onclick = retry;
+      row.appendChild(b);
+      box.appendChild(row);
+    }
+  }
+
+  /* ---------- 密文文章 ---------- */
+  async function loadArticles() {
+    const box = $('articleList');
+    box.replaceChildren(elem('p', 'muted', '加载中…'));
+    const r = await api('/api/admin/articles');
+    if (!r.ok) { await listFail(r, box, loadArticles); return; }
+    const items = (r.body && Array.isArray(r.body.items)) ? r.body.items : [];
+    box.replaceChildren();
+    if (!items.length) {
+      box.appendChild(elem('p', 'muted', '暂无密文文章。'));
+      return;
+    }
+    items.forEach(function (art) {
+      box.appendChild(renderArticleCard(art || {}));
+    });
+  }
+
+  function renderArticleCard(art) {
+    const id = art.id !== null && art.id !== undefined ? String(art.id) : '';
+    const acl = Array.isArray(art.acl) ? art.acl : [];
+    const groups = Array.isArray(art.groups) ? art.groups : [];
+    const ghOrgs = Array.isArray(art.gh_orgs) ? art.gh_orgs : [];
+    const card = elem('div', 'sub article');
+    const aclPath = '/api/admin/article/' + encodeURIComponent(id) + '/acl';
+
+    /* 对本文 ACL 做 add/remove，然后刷新整个文章列表 */
+    async function patchAcl(payload, btn, okText) {
+      const done = btn ? busy(btn, '处理中…') : function () {};
+      const r = await sendJson('PATCH', aclPath, payload);
+      done();
+      if (r.ok) {
+        if (okText) showNotice(okText, true);
+        await loadArticles();
+        return true;
+      }
+      showNotice(friendlyError(r, '操作失败'), false);
+      return false;
+    }
+
+    /* 头部：文章 id + 统计 + 导出 / 删除 */
+    const head = elem('div', 'row between art-head');
+    const title = elem('div', 'art-title');
+    title.appendChild(elem('b', '', id || '（无 id）'));
+    title.appendChild(elem('span', 'muted', acl.length + ' 人 · ' + groups.length + ' team · ' + ghOrgs.length + ' org'));
+    head.appendChild(title);
+    const actions = elem('div', 'row art-actions');
+    const keyBtn = button('导出离线 key', 'small');
+    const delBtn = button('删除文章', 'danger small');
+    actions.appendChild(keyBtn);
+    actions.appendChild(delBtn);
+    head.appendChild(actions);
+    card.appendChild(head);
+
+    /* 人员 ACL 芯片 */
+    const aclRow = elem('div', 'row');
+    aclRow.appendChild(elem('span', 'field-label', 'ACL 人员'));
+    const aclBox = elem('span', 'chips');
+    if (acl.length) {
+      acl.forEach(function (entry0) {
+        const entry = String(entry0 === null || entry0 === undefined ? '' : entry0);
+        aclBox.appendChild(aclChip(entry, async function () {
+          if (!confirm('移除 ' + entry + ' 对本文的访问？')) return;
+          await patchAcl({ op: 'remove', entry: entry }, null, '已移除 ' + entry);
+        }));
+      });
+    } else {
+      aclBox.appendChild(elem('span', 'muted', '无'));
+    }
+    aclRow.appendChild(aclBox);
+    card.appendChild(aclRow);
+
+    /* 添加 ACL 人员：类型下拉 + 值 + 添加人员 */
+    const addEntryRow = elem('div', 'row');
+    const sel = elem('select', 'sel');
+    sel.setAttribute('aria-label', 'ACL 类型');
+    [['gh', 'GitHub 用户'], ['td', 'TD 身份(邮箱/sub)'], ['acct', '小屋账号 ID']].forEach(function (pair) {
+      const o = elem('option', '', pair[1]);
+      o.value = pair[0];
+      sel.appendChild(o);
+    });
+    const entryInput = elem('input');
+    entryInput.type = 'text';
+    entryInput.className = 'grow';
+    entryInput.placeholder = '填写值，如 alice / alice@example.com / 账号 ID';
+    entryInput.autocomplete = 'off';
+    const addEntryBtn = button('添加人员', 'primary small');
+    async function doAddEntry() {
+      const v = entryInput.value.trim();
+      if (!v) { showNotice('请先填写要添加的值。', false); entryInput.focus(); return; }
+      // 已经带了已知前缀就原样使用（前缀统一小写），否则按所选类型补前缀
+      const m = v.match(/^(gh|td|acct):(.*)$/i);
+      const entry = m
+        ? (m[2].trim() ? m[1].toLowerCase() + ':' + m[2].trim() : '')
+        : sel.value + ':' + v;
+      if (!entry) { showNotice('请填写有效的人员标识。', false); entryInput.focus(); return; }
+      const ok = await patchAcl({ op: 'add', entry: entry }, addEntryBtn, '已添加 ' + entry);
+      if (ok) entryInput.value = '';
+    }
+    addEntryBtn.onclick = doAddEntry;
+    entryInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); doAddEntry(); }
+    });
+    addEntryRow.appendChild(sel);
+    addEntryRow.appendChild(entryInput);
+    addEntryRow.appendChild(addEntryBtn);
+    card.appendChild(addEntryRow);
+
+    /* TD team 芯片 + 添加行 */
+    const teamRow = elem('div', 'row');
+    teamRow.appendChild(elem('span', 'field-label', 'TD team'));
+    const teamBox = elem('span', 'chips');
+    if (groups.length) {
+      groups.forEach(function (g0) {
+        const g = String(g0);
+        teamBox.appendChild(textChip(g, 'TD team', async function () {
+          if (!confirm('移除 TD team ' + g + ' 对本文的访问？')) return;
+          await patchAcl({ op: 'remove', group: g }, null, '已移除 TD team ' + g);
+        }));
+      });
+    } else {
+      teamBox.appendChild(elem('span', 'muted', '无'));
+    }
+    teamRow.appendChild(teamBox);
+    card.appendChild(teamRow);
+
+    const addTeamRow = elem('div', 'row');
+    const teamInput = elem('input');
+    teamInput.type = 'text';
+    teamInput.className = 'grow';
+    teamInput.placeholder = 'TD team，如 tdstudio';
+    teamInput.autocomplete = 'off';
+    const addTeamBtn = button('添加 TD team', 'small');
+    async function doAddTeam() {
+      const v = teamInput.value.trim();
+      if (!v) { showNotice('请先填写 TD team 名称。', false); teamInput.focus(); return; }
+      const ok = await patchAcl({ op: 'add', group: v }, addTeamBtn, '已添加 TD team ' + v);
+      if (ok) teamInput.value = '';
+    }
+    addTeamBtn.onclick = doAddTeam;
+    teamInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); doAddTeam(); }
+    });
+    addTeamRow.appendChild(teamInput);
+    addTeamRow.appendChild(addTeamBtn);
+    card.appendChild(addTeamRow);
+
+    /* GitHub org 芯片 + 添加行 */
+    const orgRow = elem('div', 'row');
+    orgRow.appendChild(elem('span', 'field-label', 'GitHub org'));
+    const orgBox = elem('span', 'chips');
+    if (ghOrgs.length) {
+      ghOrgs.forEach(function (o0) {
+        const o = String(o0);
+        orgBox.appendChild(textChip(o, 'GitHub org', async function () {
+          if (!confirm('移除 GitHub org ' + o + ' 对本文的访问？')) return;
+          await patchAcl({ op: 'remove', org: o }, null, '已移除 GitHub org ' + o);
+        }));
+      });
+    } else {
+      orgBox.appendChild(elem('span', 'muted', '无'));
+    }
+    orgRow.appendChild(orgBox);
+    card.appendChild(orgRow);
+
+    const addOrgRow = elem('div', 'row');
+    const orgInput = elem('input');
+    orgInput.type = 'text';
+    orgInput.className = 'grow';
+    orgInput.placeholder = 'GitHub org，如 tdstud1o';
+    orgInput.autocomplete = 'off';
+    const addOrgBtn = button('添加 GitHub org', 'small');
+    async function doAddOrg() {
+      const v = orgInput.value.trim();
+      if (!v) { showNotice('请先填写 GitHub org 名称。', false); orgInput.focus(); return; }
+      const ok = await patchAcl({ op: 'add', org: v }, addOrgBtn, '已添加 GitHub org ' + v);
+      if (ok) orgInput.value = '';
+    }
+    addOrgBtn.onclick = doAddOrg;
+    orgInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); doAddOrg(); }
+    });
+    addOrgRow.appendChild(orgInput);
+    addOrgRow.appendChild(addOrgBtn);
+    card.appendChild(addOrgRow);
+
+    /* 导出离线 key：先确认（含明文 key、绕过 ACL），再下载 <id>.key.json */
+    keyBtn.onclick = async function () {
+      if (!confirm('导出文章 ' + id + ' 的离线解密密钥？\n\n离线 key 含明文 k_article，可直接绕过文章 ACL 解密，请仅通过私密渠道交给读者，并在本机妥善保存。')) return;
+      const done = busy(keyBtn, '导出中…');
+      const r = await api('/api/admin/article/key?article=' + encodeURIComponent(id));
+      done();
+      const b = r.body || {};
+      if (!r.ok) {
+        showNotice(friendlyError(r, '导出失败'), false);
+        return;
+      }
+      if (!b.k_article || !b.iv) {
+        showNotice('导出失败：服务端没有返回完整的 k_article / iv。', false);
+        return;
+      }
+      const out = {
+        id: b.id !== null && b.id !== undefined ? b.id : id,
+        k_article: b.k_article,
+        iv: b.iv
+      };
+      downloadJson(safeFileName(out.id) + '.key.json', out);
+      showNotice('已下载离线密钥文件。', true);
+    };
+
+    /* 删除文章：密钥记录从 KV 移除，仓库里的 .bin 仍需手动删除 */
+    delBtn.onclick = async function () {
+      if (!confirm('删除文章 ' + id + '？\n密钥记录将从 KV 移除，仓库密文 .bin 仍需手动删除，否则读者会卡在 forbidden。')) return;
+      const done = busy(delBtn, '删除中…');
+      const r = await api('/api/admin/article/' + encodeURIComponent(id), { method: 'DELETE' });
+      done();
+      if (r.ok) {
+        showNotice('已删除文章 ' + id + '。', true);
+        loadArticles();
+      } else {
+        showNotice(friendlyError(r, '删除失败'), false);
+      }
+    };
+
+    return card;
+  }
+
+  /* 解析创建/注册表单里的 ACL 文本：已带 gh:/td:/acct: 前缀保留；含 @ → td:；否则 gh: */
+  function readAclEntries() {
+    const raw = String($('artAcl').value || '');
+    const seen = new Set();
+    const out = [];
+    raw.split(',').forEach(function (part) {
+      const v = part.trim();
+      if (!v) return;
+      let token;
+      const m = v.match(/^(gh|td|acct):(.*)$/i);
+      if (m) {
+        const rest = m[2].trim();
+        token = rest ? m[1].toLowerCase() + ':' + rest : '';
+      } else if (v.indexOf('@') >= 0) {
+        token = 'td:' + v;
+      } else {
+        token = 'gh:' + v;
+      }
+      if (token && !seen.has(token)) { seen.add(token); out.push(token); }
+    });
+    return out;
+  }
+
+  function readCsv(id) {
+    const raw = String($(id).value || '');
+    const seen = new Set();
+    const out = [];
+    raw.split(',').forEach(function (part) {
+      const v = part.trim();
+      if (v && !seen.has(v)) { seen.add(v); out.push(v); }
+    });
+    return out;
+  }
+
+  function collectArticleForm() {
+    return {
+      id: String($('artId').value || '').trim(),
+      acl: readAclEntries(),
+      groups: readCsv('artTeams'),
+      gh_orgs: readCsv('artOrgs')
+    };
+  }
+
+  /* 无密钥 · 生成：服务端生成 k_article / iv 并写入 KV；JSON 只显示这一次 */
+  async function generateKey() {
+    const btn = $('genBtn');
+    const msg = $('genMsg');
+    const out = $('genOut');
+    const ta = $('genJson');
+    const f = collectArticleForm();
+
+    ta.value = '';
+    out.classList.add('hidden');
+
+    const done = busy(btn, '生成中…');
+    const r = await sendJson('POST', '/api/admin/article', {
+      id: f.id, acl: f.acl, groups: f.groups, gh_orgs: f.gh_orgs
+    });
+    done();
+
+    if (!r.ok) {
+      flash(msg, friendlyError(r, '生成失败'), false);
+      return;
+    }
+    const b = r.body || {};
+    if (b.ok !== true || !b.k_article || !b.iv) {
+      flash(msg, b.error ? friendlyError(r, '生成失败') : '生成失败：服务端没有返回完整密钥', false);
+      return;
+    }
+    const outId = b.id !== null && b.id !== undefined ? String(b.id) : f.id;
+    const key = { id: outId, k_article: b.k_article, iv: b.iv };
+    ta.value = JSON.stringify(key, null, 2);
+    out.classList.remove('hidden');
+    flash(msg, '已生成。密钥已写入 KV，此 JSON 仅此一次显示，请立即离线保存。', true);
+    loadArticles();
+  }
+
+  function copyGenerated() {
+    const ta = $('genJson');
+    const t = ta.value;
+    if (!t) return;
+    copyText(t).then(function () {
+      flash($('genMsg'), '已复制 JSON', true);
+    }, function () {
+      try { ta.focus(); ta.select(); } catch (e) {}
+      alert('复制失败，请手动选择文本复制。');
+    });
+  }
+
+  function downloadGenerated() {
+    const ta = $('genJson');
+    const t = ta.value;
+    if (!t) return;
+    let id = '';
+    try { id = JSON.parse(t).id || ''; } catch (e) { id = ''; }
+    if (!id) id = String($('artId').value || '').trim() || 'key';
+    downloadJson(safeFileName(id) + '.key.json', t);
+  }
+
+  /* 有密钥 · 手动注册：id / k_article / iv 必填 */
+  async function registerArticle() {
+    const btn = $('regBtn');
+    const msg = $('regMsg');
+    const f = collectArticleForm();
+    const k = String($('artK').value || '').trim();
+    const iv = String($('artIv').value || '').trim();
+
+    if (!f.id) { flash(msg, '手动注册必须填写文章 id', false); $('artId').focus(); return; }
+    if (!k || !iv) { flash(msg, 'k_article 和 iv 必填', false); return; }
+
+    const done = busy(btn, '注册中…');
+    const r = await sendJson('POST', '/api/admin/article', {
+      id: f.id, acl: f.acl, groups: f.groups, gh_orgs: f.gh_orgs,
+      k_article: k, iv: iv
+    });
+    done();
+
+    if (!r.ok || (r.body && r.body.ok === false)) {
+      flash(msg, friendlyError(r, '注册失败'), false);
+      return;
+    }
+    $('artId').value = '';
+    $('artAcl').value = '';
+    $('artK').value = '';
+    $('artIv').value = '';
+    flash(msg, '已注册文章 ' + f.id + '。', true);
+    loadArticles();
+  }
+
+  /* ---------- 成员与账号 ---------- */
+  async function loadAccounts() {
+    const box = $('accountList');
+    box.replaceChildren(elem('p', 'muted', '加载中…'));
+    const r = await api('/api/admin/accounts');
+    if (!r.ok) { await listFail(r, box, loadAccounts); return; }
+    const items = (r.body && Array.isArray(r.body.items)) ? r.body.items : [];
+    box.replaceChildren();
+    if (!items.length) {
+      box.appendChild(elem('p', 'muted', '暂无小屋账号。'));
+      return;
+    }
+    items.forEach(function (a) {
+      box.appendChild(renderAccountCard(a || {}));
+    });
+  }
+
+  function renderAccountCard(a) {
+    const id = a.id !== null && a.id !== undefined ? String(a.id) : '';
+    const isSelf = !!(ME && ME.acct && id === ME.acct);
+    const isAdminRole = a.role === 'admin';
+    const card = elem('div', 'sub account' + (isSelf ? ' is-self' : ''));
+
+    const head = elem('div', 'row between art-head');
+    const title = elem('div', 'art-title');
+    title.appendChild(elem('b', '', a.name || '（未命名）'));
+    if (isSelf) title.appendChild(elem('span', 'tag tag-on', '（我）'));
+    title.appendChild(elem('span', 'muted', '角色：' + (isAdminRole ? '管理员' : '成员')));
+    head.appendChild(title);
+
+    const roleBtn = button(isAdminRole ? '设为成员' : '设为管理员', 'small');
+    roleBtn.onclick = async function () {
+      const done = busy(roleBtn, '处理中…');
+      const r = await sendJson('PATCH', '/api/admin/account/' + encodeURIComponent(id), {
+        role: isAdminRole ? 'member' : 'admin'
+      });
+      done();
+      if (!r.ok) {
+        showNotice(friendlyError(r, '修改角色失败'), false);
+        return;
+      }
+      showNotice('已修改角色：' + (a.name || id), true);
+      if (isSelf) {
+        // 改的是自己：刷新 /api/me，若被降级为成员则收起管理页
+        const me = await refreshMe();
+        syncAdminTab();
+        if (!me || me.is_admin !== true) return;
+      }
+      loadAccounts();
+    };
+    head.appendChild(roleBtn);
+    card.appendChild(head);
+
+    card.appendChild(elem('div', 'muted id-line', '账号 ID：' + (id || '—')));
+
+    const binds = elem('div', 'acc-binds');
+    binds.appendChild(renderAccountBinding(a, 'github'));
+    binds.appendChild(renderAccountBinding(a, 'td'));
+    card.appendChild(binds);
+
+    card.appendChild(elem('div', 'muted id-line', '创建：' + fmtTime(a.created) + ' · 更新：' + fmtTime(a.updated)));
+
+    return card;
+  }
+
+  function renderAccountBinding(a, provider) {
+    const label = provider === 'github' ? 'GitHub' : 'TD';
+    const data = a[provider] || null;
+    const id = a.id !== null && a.id !== undefined ? String(a.id) : '';
+    const box = elem('div', 'acc-bind');
+
+    const head = elem('div', 'acc-bind-head');
+    const title = elem('div', 'bind-title');
+    title.appendChild(elem('b', '', label));
+    title.appendChild(elem('span', 'tag' + (data ? ' tag-on' : ''), data ? '已绑定' : '未绑定'));
+    head.appendChild(title);
+
+    if (data) {
+      const btn = button('解绑 ' + label, 'danger small');
+      btn.onclick = async function () {
+        if (!confirm('解绑账号 ' + (a.name || id) + ' 的 ' + label + ' 绑定？')) return;
+        const done = busy(btn, '解绑中…');
+        // 管理员解绑走 /api/admin/account/<id>/unbind；兜底提示由服务端 last_admin 等错误给出
+        const r = await sendJson('POST', '/api/admin/account/' + encodeURIComponent(id) + '/unbind', {
+          provider: provider
+        });
+        done();
+        if (!r.ok || (r.body && r.body.ok === false)) {
+          showNotice(friendlyError(r, '解绑失败'), false);
+          return;
+        }
+        showNotice('已解绑 ' + label + '：' + (a.name || id), true);
+        const isSelf = !!(ME && ME.acct && id === ME.acct);
+        if (isSelf) {
+          const me = await refreshMe();
+          syncAdminTab();
+          if (!me || me.is_admin !== true) return;
+        }
+        loadAccounts();
+      };
+      head.appendChild(btn);
+    }
+    box.appendChild(head);
+
+    if (!data) {
+      box.appendChild(elem('p', 'muted', '未绑定 ' + label + '。'));
+      return box;
+    }
+
+    if (provider === 'github') {
+      const idRow = elem('div', 'ident-row');
+      const av = data.avatar || (data.login ? avatarUrl(data.login, 40) : '');
+      if (av) {
+        const img = document.createElement('img');
+        img.src = av;
+        img.alt = '';
+        img.referrerPolicy = 'no-referrer';
+        img.onerror = function () { this.style.display = 'none'; };
+        idRow.appendChild(img);
+      }
+      idRow.appendChild(elem('b', '', data.login ? '@' + data.login : '—'));
+      if (data.name) idRow.appendChild(elem('span', 'muted', data.name));
+      box.appendChild(idRow);
+      box.appendChild(kvRow('所属 org', tagsNode(data.orgs)));
+      box.appendChild(kvRow('绑定时间', fmtTime(data.bound_at)));
+    } else {
+      box.appendChild(kvRow('邮箱', data.email || '—'));
+      box.appendChild(kvRow('名称', data.name || '—'));
+      box.appendChild(kvRow('TD teams', tagsNode(data.teams)));
+      if (data.github_login) box.appendChild(kvRow('GitHub 登录名', '@' + data.github_login));
+      box.appendChild(kvRow('绑定时间', fmtTime(data.bound_at)));
+    }
+    return box;
+  }
+
+  /* ---------- 好友名单 ---------- */
+  async function loadFriends() {
+    const box = $('friendList');
+    box.replaceChildren(elem('span', 'muted', '加载中…'));
+    const r = await api('/api/admin/friends');
+    if (!r.ok) { await listFail(r, box, loadFriends); return; }
+    const items = (r.body && Array.isArray(r.body.items)) ? r.body.items : [];
+    box.replaceChildren();
+    if (!items.length) {
+      box.appendChild(elem('span', 'muted', '暂无好友。'));
+      return;
+    }
+    items.forEach(function (it) {
+      // 正常是 GitHub 用户名 / 邮箱字符串；顺便兼容对象形式
+      let value = '';
+      let extraName = '';
+      if (typeof it === 'string') {
+        value = it;
+      } else if (it && typeof it === 'object') {
+        value = String(it.github_id || it.github || it.login || it.email || it.id || '');
+        extraName = String(it.name || '');
+      } else if (it !== null && it !== undefined) {
+        value = String(it);
+      }
+      if (!value) return;
+      const text = extraName ? value + '（' + extraName + '）' : value;
+      box.appendChild(textChip(text, null, async function () {
+        if (!confirm('把 ' + value + ' 从好友名单移除？')) return;
+        const r2 = await sendJson('PATCH', '/api/admin/friends', { op: 'remove', github_id: value });
+        if (!r2.ok) {
+          showNotice(friendlyError(r2, '移除失败'), false);
+          return;
+        }
+        showNotice('已移除好友 ' + value, true);
+        loadFriends();
+      }, value));
+    });
+  }
+
+  async function addFriend() {
+    const inp = $('friendInput');
+    const btn = $('friendAdd');
+    const msg = $('friendMsg');
+    const v = inp.value.trim();
+    if (!v) { flash(msg, '请填写 GitHub 用户名或邮箱', false); inp.focus(); return; }
+
+    const done = busy(btn, '添加中…');
+    const r = await sendJson('POST', '/api/admin/friends', { op: 'add', github_id: v });
+    done();
+    if (r.ok) {
+      inp.value = '';
+      flash(msg, '已添加', true);
+      loadFriends();
+    } else {
+      flash(msg, friendlyError(r, '添加失败'), false);
+    }
+  }
+
+  /* ================= 静态事件绑定（只做一次） ================= */
+  function bindStaticEvents() {
+    if (EVENTS_BOUND) return;
+    EVENTS_BOUND = true;
+
+    $('loginGithub').onclick = function () { location.href = loginUrl('github'); };
+    $('loginTd').onclick = function () { location.href = loginUrl('td'); };
+
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+      t.addEventListener('click', function () { switchTab(t.getAttribute('data-tab')); });
+    });
+
+    $('nameSave').onclick = saveName;
+    $('nameInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); saveName(); }
+    });
+
+    $('genBtn').onclick = generateKey;
+    $('genCopy').onclick = copyGenerated;
+    $('genDownload').onclick = downloadGenerated;
+    $('regBtn').onclick = registerArticle;
+
+    $('friendAdd').onclick = addFriend;
+    $('friendInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); addFriend(); }
+    });
+  }
+
+  /* ================= 初始化 ================= */
+  async function init() {
+    bindStaticEvents();
+    migrateLegacySession();
+
+    // 登录回跳 / 绑定回跳参数：先清地址栏，再换取 session / 记下成功提示
+    const notice = await handleUrlParams();
+    if (notice) showNotice(notice.text, notice.good);
+
+    if (!getSession()) {
+      showLogin();
+      return;
+    }
+
+    showLoading('正在验证登录状态…');
+    const r = await api('/api/me');
+    if (!r.ok) {
+      showNotice('读取账号信息失败：' + friendlyError(r), false);
+      showLogin();
+      return;
+    }
+    const b = r.body;
+    if (!b || b.ok !== true) {
+      showNotice('读取账号信息失败：响应格式异常', false);
+      showLogin();
+      return;
+    }
+    if (b.logged_in !== true) {
+      clearSession();
+      showLogin('登录已失效，请重新登录');
+      return;
+    }
+
+    ME = b;
+    startApp();
+  }
+
+  init().catch(function (e) {
+    showNotice('页面初始化失败：' + (e && e.message ? e.message : String(e)), false);
+    showLogin();
+  });
+})();
+</script>
+</body>
+</html>

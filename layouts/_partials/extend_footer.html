@@ -590,16 +590,17 @@ else init();
     var lg = document.getElementById("gh-login");
     if (!idEl || !lg) return;
     if (m && m.gid) {
+      var shown = m.nm || m.gid;
       idEl.hidden = false;
       lg.hidden = true;
       idEl.href = "https://github.com/" + m.gid;
-      idEl.title = m.gid + "（点击可登出）";
-      idEl.querySelector(".gh-avatar").src = "https://github.com/" + m.gid + ".png?size=44";
-      idEl.querySelector(".gh-name").textContent = m.gid;
+      idEl.title = shown + "（点击可登出 / 账号设置）";
+      idEl.querySelector(".gh-avatar").src = m.av || ("https://github.com/" + m.gid + ".png?size=44");
+      idEl.querySelector(".gh-name").textContent = shown;
     } else {
       idEl.hidden = true;
       lg.hidden = false;                      // 未登录：显示「登录」，回跳当前页
-      lg.href = "https://blog.tmoc.qzz.io/api/auth/authorize?redirect=" + encodeURIComponent(location.href) + "&admin=0";
+      lg.href = "https://blog.tmoc.qzz.io/login?redirect=" + encodeURIComponent(location.href) + "&admin=0";
     }
   }
 
@@ -618,8 +619,9 @@ else init();
       '<div class="gh-modal-card" role="dialog" aria-modal="true" aria-labelledby="gh-modal-title" aria-describedby="gh-modal-desc">' +
         '<div class="gh-modal-head">' +
           '<img class="gh-modal-avatar" alt="" referrerpolicy="no-referrer">' +
-          '<div class="gh-modal-id"><span class="gh-modal-name"></span><span class="gh-modal-sub">已通过 GitHub 登录</span></div>' +
+          '<div class="gh-modal-id"><span class="gh-modal-name"></span><span class="gh-modal-sub">已登录小屋账号</span></div>' +
         '</div>' +
+        '<a href="https://blog.tmoc.qzz.io/settings/" target="_top" style="display:block;text-align:center;margin:0 0 12px;font-size:13px;color:var(--secondary,#666)">账号设置</a>' +
         '<h2 class="gh-modal-title" id="gh-modal-title">要登出吗？</h2>' +
         '<p class="gh-modal-desc" id="gh-modal-desc">登出后这个浏览器不再保留你的身份。</p>' +
         '<div class="gh-modal-actions">' +
@@ -699,10 +701,10 @@ else init();
     idEl = document.getElementById("gh-identity");
     var lg = document.getElementById("gh-login");
     if (lg) {
-      // 模板已写好 authorize 的静态 href（无 JS 也能登录）；这里只把 redirect 升级为「当前真实地址」，
+      // 模板已写好 /login 的静态 href（无 JS 也能登录）；这里只把 redirect 升级为「当前真实地址」，
       // 让 blog.tmoc.qzz.io 入口登录后留在主域、本地调试回跳本地。
-      var m0 = (lg.getAttribute("href") || "").indexOf("https://blog.tmoc.qzz.io/api/auth/authorize") === 0;
-      if (m0) lg.href = "https://blog.tmoc.qzz.io/api/auth/authorize?admin=0&redirect=" + encodeURIComponent(location.href);
+      var m0 = (lg.getAttribute("href") || "").indexOf("https://blog.tmoc.qzz.io/login") === 0;
+      if (m0) lg.href = "https://blog.tmoc.qzz.io/login?admin=0&redirect=" + encodeURIComponent(location.href);
     }
     if (idEl) idEl.addEventListener("click", function (e) {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;   // 组合键：照旧去 GitHub 主页
@@ -726,7 +728,13 @@ else init();
         fetch(ME_URL, { headers: { "x-session": sess }, cache: "no-store" })
           .then(function (r) { return r.ok ? r.json() : { ok: false }; })
           .then(function (d) {
-            var m2 = { f: !!(d && d.ok && d.logged_in && d.is_friend), gid: (d && d.logged_in && d.github_id) || "", t: Date.now() };
+            var m2 = {
+              f: !!(d && d.ok && d.logged_in && d.is_friend),
+              gid: (d && d.logged_in && d.github_id) || "",
+              nm: (d && d.logged_in && (d.name || d.github_id)) || "",
+              av: (d && d.logged_in && d.avatar_url) || "",
+              t: Date.now()
+            };
             try { localStorage.setItem(KEY_ME, JSON.stringify(m2)); } catch (e) {}
             render(m2);
           })
