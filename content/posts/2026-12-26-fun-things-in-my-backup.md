@@ -19,6 +19,5 @@ aliases: ["/posts/tdstudio/"]
 - [ZY2 · QQ飞车非官网](/posts/2026-12-26-tdstudio-zy2/)
 - [ZY3 · LPL 非官网](/posts/2026-12-26-tdstudio-zy3/)
 - [ZY4 · 比特币商城](/posts/2026-12-26-tdstudio-zy4/)
-- [ZY4 · 比特币注册](/posts/2026-12-26-tdstudio-zy4-register/)
 
 说句实话，这些东西放到今天不算什么大项目，但看到当年手写的表单和那个还没补全的 Sans 彩蛋，还是有种打开时间胶囊的感觉。旧备份里该脱敏的已经脱敏，剩下的就留给同样喜欢翻旧账的人吧。
