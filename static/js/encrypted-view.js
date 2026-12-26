@@ -12,14 +12,15 @@
     '/posts/2026-12-26-tdstudio-zy1/': { article: 'tdstudio-zy1-v3', title: 'ZY1 · 音乐餐吧' },
     '/posts/2026-12-26-tdstudio-zy2/': { article: 'tdstudio-zy2-v3', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · QQ飞车' },
     '/posts/2026-12-26-tdstudio-zy3/': { article: 'tdstudio-zy3-v3', title: 'ZY3 · LPL' },
-    '/posts/2026-12-26-tdstudio-zy4/': { article: 'tdstudio-zy4-v4', title: 'ZY4 · 比特币商城' },
+    '/posts/2026-12-26-tdstudio-zy4/': { article: 'tdstudio-zy4-v5', title: 'ZY4 · 比特币商城' },
+    '/posts/2026-12-26-tdstudio-zy4-register/': { article: 'tdstudio-zy4-register-v3', title: 'ZY4 · 比特币注册' },
     '/posts/2026-12-26-tdstudio-zy2-video/': { article: 'tdstudio-zy2-v3', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · 洛杉矶极限视频', hash: '#zy2-video-block' },
     '/studio/': { article: 'tdstudio-studio-v3', title: 'TD 工作室 · 首页' },
     '/sans/': { article: 'tdstudio-sans-v3', title: 'TD 工作室 · Sans' },
     '/zy1/': { article: 'tdstudio-zy1-v3', title: 'ZY1 · 音乐餐吧' },
     '/zy2/': { article: 'tdstudio-zy2-v3', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · QQ飞车' },
     '/zy3/': { article: 'tdstudio-zy3-v3', title: 'ZY3 · LPL' },
-    '/zy4/': { article: 'tdstudio-zy4-v4', title: 'ZY4 · 比特币商城' },
+    '/zy4/': { article: 'tdstudio-zy4-v5', title: 'ZY4 · 比特币商城' },
     '/zy2-video/': { article: 'tdstudio-zy2-v3', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · 洛杉矶极限视频', hash: '#zy2-video-block' }
   };
 
