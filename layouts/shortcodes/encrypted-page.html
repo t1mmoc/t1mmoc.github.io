@@ -1,9 +1,11 @@
 {{- $id := .Get "article_id" -}}
+{{- $video := .Get "video_article_id" -}}
 {{- $login := printf "https://blog.tmoc.qzz.io/api/auth/authorize?redirect=%s&admin=0" (.Page.Permalink | urlquery) -}}
-<div class="blog-protected ev" data-ev data-article="{{ $id }}" data-ev-mode="page">
+<div class="blog-protected ev" data-ev data-article="{{ $id }}" data-ev-mode="page" data-video-article="{{ $video }}">
   <div class="ev-card">
     <div class="ev-head">
       <span class="ev-status" data-ev-status role="status" aria-live="polite">正在检查解锁状态…</span>
+      <button class="ev-back" data-ev-back type="button" hidden>← 返回上一页</button>
       <a class="ev-login" data-ev-login href="{{ $login }}" target="_top" rel="noopener noreferrer" hidden>用 TD 账号登录解锁</a>
       <button class="ev-retry" data-ev-retry type="button" hidden>重试</button>
     </div>
@@ -26,9 +28,10 @@
   .blog-protected.ev .ev-status { color: var(--secondary, #555); font-size: 13px; line-height: 1.5; }
   .blog-protected.ev .ev-status.ok { color: #0a0; }
   .blog-protected.ev .ev-status.err { color: #c00; }
+  .blog-protected.ev .ev-back,
+  .blog-protected.ev .ev-play,
   .blog-protected.ev .ev-login,
-  .blog-protected.ev .ev-retry,
-  .blog-protected.ev .ev-play {
+  .blog-protected.ev .ev-retry {
     display: inline-block;
     padding: 7px 14px;
     border: 1px solid transparent;
@@ -52,4 +55,4 @@
   .blog-protected.ev .ev-video { width: 100%; max-height: 80vh; border-radius: 8px; background: #000; }
   .blog-protected.ev [hidden] { display: none !important; }
 </style>
-<script src="/js/encrypted-view.js?v=20261227" defer></script>
+<script src="/js/encrypted-view.js?v=20261227b" defer></script>

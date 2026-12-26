@@ -13,4 +13,4 @@ build:
   publishResources: true
 ---
 
-{{< encrypted-page article_id="tdstudio-sans-v2" >}}
+{{< encrypted-page article_id="tdstudio-sans-v3" >}}

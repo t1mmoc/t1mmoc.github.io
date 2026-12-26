@@ -13,4 +13,4 @@ build:
   publishResources: true
 ---
 
-{{< encrypted-page article_id="tdstudio-zy4-v2" >}}
+{{< encrypted-page article_id="tdstudio-zy4-v3" >}}
