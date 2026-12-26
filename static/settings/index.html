@@ -1179,6 +1179,7 @@
       o.value = pair[0];
       sel.appendChild(o);
     });
+    sel.value = 'gh'; // 显式指定默认类型，不依赖浏览器对首个 option 的隐式选中
     const entryInput = elem('input');
     entryInput.type = 'text';
     entryInput.className = 'grow';
