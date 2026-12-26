@@ -1,7 +1,67 @@
 <div class="blog-protected" id="bp-{{ .Get "article_id" }}">
   <iframe src="https://blog.tmoc.qzz.io/reader?article={{ .Get "article_id" }}&redirect={{ .Page.Permalink }}" style="width:100%;height:110px;border:none" title="解锁加密文章"></iframe>
+  <details class="bp-offline">
+    <summary>我有密钥，离线解密（不登录）</summary>
+    <div class="bp-offline-body">
+      <p class="bp-offline-hint">Key / IV 只在本机浏览器里参与解密，不会发送到服务器，也不会被保存；解密成功后输入框会自动清空。</p>
+      <label>密钥 JSON（可选：粘贴后台导出的 .key.json，自动填下面两栏）
+        <textarea id="bp-json-{{ .Get "article_id" }}" rows="2" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder='{"id":"…","k_article":"…","iv":"…"}'></textarea>
+      </label>
+      <label>Key（base64，32 字节）
+        <input type="password" id="bp-key-{{ .Get "article_id" }}" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="44 个 base64 字符" />
+      </label>
+      <label>IV（base64，12 字节）
+        <input type="password" id="bp-iv-{{ .Get "article_id" }}" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="16 个 base64 字符" />
+      </label>
+      <div class="bp-offline-actions">
+        <button type="button" id="bp-dec-{{ .Get "article_id" }}">本地解密</button>
+        <span class="bp-offline-msg" id="bp-msg-{{ .Get "article_id" }}" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+  </details>
   <div class="post-content md-content bp-content"></div>
 </div>
+<style>
+  .blog-protected .bp-offline {
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    border: 1px dashed var(--border, #ccc);
+    border-radius: 10px;
+    background: var(--code-bg, #f6f6f6);
+    font-size: 14px;
+  }
+  .blog-protected .bp-offline > summary { cursor: pointer; color: var(--secondary, #555); }
+  .blog-protected .bp-offline-body { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .blog-protected .bp-offline-hint { margin: 0; color: var(--secondary, #555); font-size: 12px; line-height: 1.5; }
+  .blog-protected .bp-offline label { display: flex; flex-direction: column; gap: 4px; color: var(--secondary, #555); font-size: 12px; }
+  .blog-protected .bp-offline input,
+  .blog-protected .bp-offline textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border: 1px solid var(--border, #ccc);
+    border-radius: 8px;
+    background: var(--theme, #fff);
+    color: var(--primary, #111);
+    font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .blog-protected .bp-offline textarea { resize: vertical; min-height: 46px; }
+  .blog-protected .bp-offline-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .blog-protected .bp-offline button {
+    padding: 8px 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: var(--primary, #24292f);
+    color: var(--theme, #fff);
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .blog-protected .bp-offline button:disabled { opacity: .6; cursor: default; }
+  /* 备注：文章页另有 jsdelivr 的 medium-zoom 脚本；若将来要更严，可加 SRI 或把离线解密移到独立静态页。 */
+  .blog-protected .bp-offline-msg { font-size: 12px; color: var(--secondary, #555); }
+  .blog-protected .bp-offline-msg.err { color: #c00; }
+  .blog-protected .bp-offline-msg.ok { color: #0a0; }
+</style>
 <script>
 (function () {
   const ARTICLE = "{{ .Get "article_id" }}";
@@ -9,9 +69,19 @@
   const iframe = wrap.querySelector('iframe');
   const box = wrap.querySelector('.bp-content');
   const IFRAME_ORIGIN = 'https://blog.tmoc.qzz.io';
+  const details = wrap.querySelector('.bp-offline');
+  const keyInput = document.getElementById('bp-key-' + ARTICLE);
+  const ivInput = document.getElementById('bp-iv-' + ARTICLE);
+  const jsonInput = document.getElementById('bp-json-' + ARTICLE);
+  const decBtn = document.getElementById('bp-dec-' + ARTICLE);
+  const offlineMsg = document.getElementById('bp-msg-' + ARTICLE);
 
   function b64ToBytes(b) {
-    const bin = atob(b);
+    let s = String(b == null ? '' : b).trim().replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+    if (!s) throw new Error('empty');
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(s)) throw new Error('bad base64');
+    while (s.length % 4) s += '=';
+    const bin = atob(s);
     const u = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     return u;
@@ -22,18 +92,71 @@
     box.innerHTML = html;
   }
 
+  // 返回 true = 解密并渲染成功；false = 失败（错误文案写入 box）
   async function decryptAndRender(k, iv) {
+    let keyBytes, ivBytes;
+    try {
+      keyBytes = b64ToBytes(k);
+      ivBytes = b64ToBytes(iv);
+    } catch (e) {
+      box.textContent = '密钥格式不对：Key 与 IV 需为 base64 字符串';
+      return false;
+    }
+    if (keyBytes.length !== 32 || ivBytes.length !== 12) {
+      box.textContent = '密钥格式不对：Key 需 32 字节（base64），IV 需 12 字节（base64）';
+      return false;
+    }
     try {
       const resp = await fetch('/cipher/' + ARTICLE + '.bin');
-      if (!resp.ok) { box.textContent = '密文加载失败（确认 static/cipher/' + ARTICLE + '.bin 已发布）'; return; }
+      if (!resp.ok) { box.textContent = '密文加载失败（确认 static/cipher/' + ARTICLE + '.bin 已发布）'; return false; }
       const buf = new Uint8Array(await resp.arrayBuffer());
-      const key = await crypto.subtle.importKey('raw', b64ToBytes(k), { name: 'AES-GCM' }, false, ['decrypt']);
-      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(iv) }, key, buf);
+      const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['decrypt']);
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ivBytes }, key, buf);
       renderText(new TextDecoder().decode(pt));
+      return true;
     } catch (e) {
-      box.textContent = '解密失败：' + e;
+      box.textContent = '解密失败：Key / IV 不匹配，或密文已损坏';
+      return false;
     }
   }
+
+  function setOfflineMsg(text, kind) {
+    offlineMsg.textContent = text;
+    offlineMsg.className = 'bp-offline-msg' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : '');
+  }
+
+  async function offlineDecrypt() {
+    setOfflineMsg('', '');
+    let k = keyInput.value;
+    let iv = ivInput.value;
+    const rawJson = jsonInput.value.trim();
+    if (rawJson) {
+      let j;
+      try { j = JSON.parse(rawJson); } catch (e) { setOfflineMsg('密钥 JSON 解析失败', 'err'); return; }
+      if (j && j.id && String(j.id) !== ARTICLE) {
+        setOfflineMsg('这串密钥属于文章「' + String(j.id) + '」，不是本文', 'err');
+        return;
+      }
+      if (j && (j.k_article || j.k)) { k = String(j.k_article || j.k); keyInput.value = k; }
+      if (j && j.iv) { iv = String(j.iv); ivInput.value = iv; }
+    }
+    if (!k.trim() || !iv.trim()) { setOfflineMsg('请填写 Key 和 IV（或粘贴密钥 JSON）', 'err'); return; }
+    decBtn.disabled = true;
+    setOfflineMsg('正在本地解密…', '');
+    const ok = await decryptAndRender(k, iv);
+    decBtn.disabled = false;
+    if (ok) {
+      keyInput.value = '';
+      ivInput.value = '';
+      jsonInput.value = '';
+      setOfflineMsg('已用离线密钥解密；密钥已从输入框清除。', 'ok');
+      if (iframe) iframe.style.display = 'none';
+      if (details) details.style.display = 'none';
+    } else {
+      setOfflineMsg('解密失败，请检查 Key / IV 是否属于本文。', 'err');
+    }
+  }
+  decBtn.addEventListener('click', offlineDecrypt);
 
   // 1) 登录回跳带 ?session= → 收下，存 github.io 第一方 localStorage（刷新免登），并从地址栏抹掉
   let session = null;
@@ -63,6 +186,7 @@
     }
   }
   window.addEventListener('message', function (ev) {
+    if (ev.origin !== IFRAME_ORIGIN) return;
     const d = ev.data || {};
     if (d.type === 'blog:key' && d.article === ARTICLE) {
       decryptAndRender(d.k, d.iv);

@@ -400,6 +400,7 @@ async function renderArticles() {
       '<div class="row between" style="margin-top:0">' +
         '<b>' + esc(art.id) + '</b>' +
         '<span><span class="muted">' + (art.acl || []).length + ' 人可读</span> ' +
+        '<button class="btn small" data-key>导出离线 key</button> ' +
         '<button class="btn danger small" data-del>删除文章</button></span>' +
       '</div>' +
       '<div class="row">ACL 读者：<span class="aclTags"></span></div>' +
@@ -445,6 +446,22 @@ async function renderArticles() {
       const d = await api('/api/admin/article/' + encodeURIComponent(art.id), { method: 'DELETE' });
       done();
       if (d.ok) renderArticles(); else alert('删除失败');
+    };
+    card.querySelector('[data-key]').onclick = async (e) => {
+      if (!confirm('导出文章 ' + art.id + ' 的离线解密密钥？\n文件含明文 key，请只通过私密渠道交给读者，并在本机妥善保存。')) return;
+      const btn = e.currentTarget;
+      const done = busy(btn, '导出中…');
+      const d = await api('/api/admin/article/key?article=' + encodeURIComponent(art.id));
+      done();
+      if (!d.ok || !d.body || !d.body.k_article) { alert('导出失败：' + ((d.body && d.body.error) || d.status)); return; }
+      const out = { id: d.body.id, k_article: d.body.k_article, iv: d.body.iv };
+      const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (d.body.id || 'key') + '.key.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      flash(card.querySelector('.msg'), '已下载离线密钥文件', true);
     };
     al.appendChild(card);
   });
