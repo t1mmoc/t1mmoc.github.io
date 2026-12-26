@@ -158,6 +158,24 @@
   }
   decBtn.addEventListener('click', offlineDecrypt);
 
+  // 粘贴/输入 .key.json 后立即解析并转入两个密码框，JSON 文本框随即清空（不在页面上久留明文 key）
+  jsonInput.addEventListener('input', function () {
+    const raw = jsonInput.value.trim();
+    if (!raw) return;
+    let j;
+    try { j = JSON.parse(raw); } catch (e) { return; }
+    if (!j || !(j.k_article || j.k) || !j.iv) return;
+    if (j.id && String(j.id) !== ARTICLE) {
+      jsonInput.value = '';
+      setOfflineMsg('这串密钥属于文章「' + String(j.id) + '」，不是本文（已清空）', 'err');
+      return;
+    }
+    keyInput.value = String(j.k_article || j.k);
+    ivInput.value = String(j.iv);
+    jsonInput.value = '';
+    setOfflineMsg('已从 JSON 填入 Key / IV（已隐藏）', 'ok');
+  });
+
   // 1) 登录回跳带 ?session= → 收下，存 github.io 第一方 localStorage（刷新免登），并从地址栏抹掉
   let session = null;
   const params = new URLSearchParams(window.location.search);
