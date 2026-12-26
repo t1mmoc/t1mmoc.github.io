@@ -13,6 +13,4 @@ build:
   publishResources: true
 ---
 
-{{< encrypted-video article_id="tdstudio-zy2-video-v2" >}}
-
-[← 返回 ZY2](/posts/2026-12-26-tdstudio-zy2/)
+{{< encrypted-video article_id="tdstudio-zy2-video-v2" back="/posts/2026-12-26-tdstudio-zy2/" >}}

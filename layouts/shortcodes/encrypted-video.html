@@ -1,125 +1,60 @@
 {{- $id := .Get "article_id" -}}
-<div class="blog-protected ev" id="ev-{{ $id }}" data-article="{{ $id }}">
-  <div class="ev-auth" id="ev-auth-{{ $id }}">
-    <iframe src="https://blog.tmoc.qzz.io/reader?article={{ $id }}&redirect={{ .Page.Permalink }}" style="width:100%;height:110px;border:none" title="解锁加密视频"></iframe>
+{{- $back := .Get "back" -}}
+{{- $login := printf "https://blog.tmoc.qzz.io/api/auth/authorize?redirect=%s&admin=0" (.Page.Permalink | urlquery) -}}
+<div class="blog-protected ev" data-ev data-article="{{ $id }}" data-ev-mode="video">
+  <div class="ev-card">
+    <div class="ev-head">
+      <span class="ev-status" data-ev-status role="status" aria-live="polite">正在检查解锁状态…</span>
+      <a class="ev-login" data-ev-login href="{{ $login }}" target="_top" rel="noopener noreferrer" hidden>用 TD 账号登录解锁</a>
+      <button class="ev-retry" data-ev-retry type="button" hidden>重试</button>
+      <button class="ev-play" data-ev-play type="button" hidden>加载并播放视频（约 27 MB）</button>
+    </div>
+    <div class="ev-body">
+      <video class="ev-video" data-ev-video controls playsinline preload="metadata" hidden></video>
+      {{- with $back }}
+      <div class="ev-back"><a href="{{ . }}">← 返回 ZY2</a></div>
+      {{- end }}
+    </div>
   </div>
-  <p class="ev-msg" id="ev-msg-{{ $id }}" role="status" aria-live="polite"></p>
-  <button type="button" class="ev-play" id="ev-play-{{ $id }}" style="display:none;padding:10px 18px;border:0;border-radius:8px;background:var(--primary,#24292f);color:var(--theme,#fff);cursor:pointer;font-size:14px">加载并播放视频（约 27 MB）</button>
-  <video class="ev-player" id="ev-player-{{ $id }}" controls playsinline preload="metadata"
-    style="display:none;width:100%;max-height:80vh;background:#000;border-radius:12px"></video>
 </div>
 <style>
   .blog-protected.ev { margin: 16px 0; }
-  .blog-protected.ev .ev-msg { margin: 8px 0; color: var(--secondary, #555); font-size: 13px; }
-  .blog-protected.ev .ev-msg.err { color: #c00; }
+  .blog-protected.ev .ev-card {
+    border: 1px solid var(--border, #ddd);
+    border-radius: 12px;
+    background: var(--entry, #fff);
+    padding: 14px 16px;
+  }
+  .blog-protected.ev .ev-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .blog-protected.ev .ev-status { color: var(--secondary, #555); font-size: 13px; line-height: 1.5; }
+  .blog-protected.ev .ev-status.ok { color: #0a0; }
+  .blog-protected.ev .ev-status.err { color: #c00; }
+  .blog-protected.ev .ev-login,
+  .blog-protected.ev .ev-retry,
+  .blog-protected.ev .ev-play {
+    display: inline-block;
+    padding: 7px 14px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: var(--primary, #24292f);
+    color: var(--theme, #fff);
+    font-size: 13px;
+    line-height: 1.4;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .blog-protected.ev .ev-body { margin-top: 12px; }
+  .blog-protected.ev .ev-frame {
+    width: 100%;
+    height: 80vh;
+    min-height: 420px;
+    border: 0;
+    border-radius: 8px;
+    background: #fff;
+  }
+  .blog-protected.ev .ev-video { width: 100%; max-height: 80vh; border-radius: 8px; background: #000; }
+  .blog-protected.ev .ev-back { margin-top: 10px; font-size: 13px; }
+  .blog-protected.ev .ev-back a { color: var(--secondary, #555); }
+  .blog-protected.ev [hidden] { display: none !important; }
 </style>
-<script>
-(function () {
-  const ARTICLE = "{{ $id }}";
-  const wrap = document.getElementById('ev-' + ARTICLE);
-  const authBox = wrap.querySelector('.ev-auth');
-  const auth = authBox.querySelector('iframe');
-  const msg = wrap.querySelector('.ev-msg');
-  const btn = wrap.querySelector('.ev-play');
-  const video = wrap.querySelector('.ev-player');
-  const IFRAME_ORIGIN = 'https://blog.tmoc.qzz.io';
-  let keyBytes = null, ivBytes = null;
-  let blobUrl = null, loaded = false, busy = false;
-
-  function setMsg(text, kind) {
-    msg.textContent = text || '';
-    msg.className = 'ev-msg' + (kind === 'err' ? ' err' : '');
-  }
-  function b64ToBytes(b) {
-    let s = String(b == null ? '' : b).trim().replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
-    if (!s) throw new Error('empty');
-    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(s)) throw new Error('bad base64');
-    while (s.length % 4) s += '=';
-    const bin = atob(s);
-    const u = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    return u;
-  }
-  function acceptKey(k, iv) {
-    try {
-      const kb = b64ToBytes(k), ib = b64ToBytes(iv);
-      if (kb.length !== 32 || ib.length !== 12) throw new Error('size');
-      keyBytes = kb; ivBytes = ib;
-    } catch (e) {
-      setMsg('密钥格式不对：Key 需 32 字节、IV 需 12 字节（base64）', 'err');
-      return;
-    }
-    authBox.style.display = 'none';
-    btn.style.display = 'inline-block';
-    setMsg('视频已加密并解锁；点击按钮后才会下载并解密视频。');
-  }
-  async function loadVideo() {
-    if (busy) return;
-    if (!keyBytes || !ivBytes) { setMsg('请先登录解锁', 'err'); return; }
-    if (loaded && blobUrl) { try { await video.play(); } catch (e) {} return; }
-    busy = true; btn.disabled = true;
-    setMsg('正在下载并解密视频（约 27 MB），请稍候…');
-    try {
-      const resp = await fetch('/cipher/' + ARTICLE + '.bin');
-      if (!resp.ok) throw new Error('fetch ' + resp.status);
-      const buf = new Uint8Array(await resp.arrayBuffer());
-      const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['decrypt']);
-      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ivBytes }, key, buf);
-      if (blobUrl) URL.revokeObjectURL(blobUrl);
-      blobUrl = URL.createObjectURL(new Blob([pt], { type: 'video/mp4' }));
-      video.src = blobUrl;
-      video.style.display = 'block';
-      loaded = true;
-      btn.style.display = 'none';
-      setMsg('');
-      try { await video.play(); } catch (e) {}
-    } catch (e) {
-      setMsg('视频加载或解密失败：请检查登录状态，或稍后重试', 'err');
-      btn.disabled = false;
-    } finally {
-      busy = false;
-    }
-  }
-  btn.addEventListener('click', loadVideo);
-  window.addEventListener('beforeunload', function () { if (blobUrl) URL.revokeObjectURL(blobUrl); });
-
-  let session = null;
-  const params = new URLSearchParams(window.location.search);
-  if (params.has('session')) {
-    session = params.get('session');
-    try { localStorage.setItem('blog_session', session); } catch (e) {}
-    params.delete('session');
-    const newUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '') + window.location.hash;
-    history.replaceState(null, '', newUrl);
-  } else {
-    try { session = localStorage.getItem('blog_session'); } catch (e) {}
-  }
-  function sendSession() {
-    if (session && auth && auth.contentWindow) {
-      auth.contentWindow.postMessage({ type: 'blog:session', article: ARTICLE, session: session }, IFRAME_ORIGIN);
-    }
-  }
-  function sendTheme() {
-    const t = document.documentElement.getAttribute('data-theme');
-    if (auth && auth.contentWindow) {
-      auth.contentWindow.postMessage({ type: 'blog:theme', article: ARTICLE, theme: t === 'dark' ? 'dark' : 'light' }, IFRAME_ORIGIN);
-    }
-  }
-  window.addEventListener('message', function (ev) {
-    if (ev.origin !== IFRAME_ORIGIN) return;
-    if (ev.source && ev.source !== auth.contentWindow) return;
-    const d = ev.data || {};
-    if (d.type === 'blog:key' && d.article === ARTICLE) {
-      acceptKey(d.k, d.iv);
-    } else if (d.type === 'blog:ready' && d.article === ARTICLE) {
-      sendSession();
-      sendTheme();
-    } else if (d.type === 'blog:resize' && d.article === ARTICLE) {
-      auth.style.height = (d.height + 4) + 'px';
-    }
-  });
-  sendSession();
-  const themeObs = new MutationObserver(function () { sendTheme(); });
-  themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-})();
-</script>
+<script src="/js/encrypted-view.js?v=20261227" defer></script>
