@@ -12,11 +12,11 @@
     </div>
     <div class="ev-progress" data-ev-progress hidden role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="ev-progress-fill" data-ev-progress-fill></div></div>
     {{- if $video }}
-    <div class="ev-embed-video" data-ev-embed-video hidden>
-      <div class="ev-embed-video-title">{{ $videoTitle }}</div>
-      <p class="ev-embed-video-note">视频单独加密，点击后再加载（约 27 MB）。</p>
-      <button class="ev-embed-video-play" data-ev-embed-play type="button">加载并播放视频</button>
-      <video class="ev-embed-video-player" data-ev-embed-player controls playsinline preload="metadata" hidden></video>
+    <div class="ev-video-view" data-ev-video-view hidden>
+      <div class="ev-video-view-title">{{ $videoTitle }}</div>
+      <p class="ev-video-view-note">视频单独加密，点击播放后再加载（约 27 MB）。</p>
+      <button class="ev-video-view-play" data-ev-video-play type="button">▶ 播放视频</button>
+      <video class="ev-video-view-player" data-ev-video-player controls playsinline preload="metadata" hidden></video>
     </div>
     {{- end }}
     <div class="ev-body">
@@ -40,7 +40,7 @@
   .blog-protected.ev .ev-status.err { color: #c00; }
   .blog-protected.ev .ev-back,
   .blog-protected.ev .ev-play,
-  .blog-protected.ev .ev-embed-video-play,
+  .blog-protected.ev .ev-video-view-play,
   .blog-protected.ev .ev-login,
   .blog-protected.ev .ev-retry {
     display: inline-block;
@@ -77,14 +77,10 @@
     100% { margin-left: 100%; }
   }
   .blog-protected.ev .ev-body { margin-top: 12px; }
-  .blog-protected.ev .ev-embed-video {
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid var(--border, #ddd);
-  }
-  .blog-protected.ev .ev-embed-video-title { font-weight: 600; margin-bottom: 6px; }
-  .blog-protected.ev .ev-embed-video-note { color: var(--secondary, #555); font-size: 13px; margin: 0 0 10px; }
-  .blog-protected.ev .ev-embed-video-player { width: 100%; max-height: 80vh; border-radius: 8px; background: #000; margin-top: 10px; }
+  .blog-protected.ev .ev-video-view { margin-top: 12px; }
+  .blog-protected.ev .ev-video-view-title { font-weight: 600; margin-bottom: 6px; }
+  .blog-protected.ev .ev-video-view-note { color: var(--secondary, #555); font-size: 13px; margin: 0 0 10px; }
+  .blog-protected.ev .ev-video-view-player { width: 100%; max-height: 80vh; border-radius: 8px; background: #000; margin-top: 10px; }
   .blog-protected.ev .ev-frame {
     width: 100%;
     height: 80vh;
@@ -96,4 +92,4 @@
   .blog-protected.ev .ev-video { width: 100%; max-height: 80vh; border-radius: 8px; background: #000; }
   .blog-protected.ev [hidden] { display: none !important; }
 </style>
-<script src="/js/encrypted-view.js?v=20261227e" defer></script>
+<script src="/js/encrypted-view.js?v=20261227f" defer></script>

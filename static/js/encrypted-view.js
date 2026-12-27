@@ -10,18 +10,18 @@
     '/posts/2026-12-26-tdstudio-home/': { article: 'tdstudio-studio-v3', title: 'TD 工作室 · 首页' },
     '/posts/2026-12-26-tdstudio-sans/': { article: 'tdstudio-sans-v3', title: 'TD 工作室 · Sans' },
     '/posts/2026-12-26-tdstudio-zy1/': { article: 'tdstudio-zy1-v3', title: 'ZY1 · 音乐餐吧' },
-    '/posts/2026-12-26-tdstudio-zy2/': { article: 'tdstudio-zy2-v4', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · QQ飞车' },
+    '/posts/2026-12-26-tdstudio-zy2/': { article: 'tdstudio-zy2-v5', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · QQ飞车' },
     '/posts/2026-12-26-tdstudio-zy3/': { article: 'tdstudio-zy3-v3', title: 'ZY3 · LPL' },
     '/posts/2026-12-26-tdstudio-zy4/': { article: 'tdstudio-zy4-v5', title: 'ZY4 · 比特币商城' },
     '/posts/2026-12-26-tdstudio-zy4-register/': { article: 'tdstudio-zy4-register-v3', title: 'ZY4 · 比特币注册' },
-    '/posts/2026-12-26-tdstudio-zy2-video/': { article: 'tdstudio-zy2-v4', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · 洛杉矶极限视频', hash: '#ev-video' },
+    '/posts/2026-12-26-tdstudio-zy2-video/': { view: 'video', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · 洛杉矶极限视频' },
     '/studio/': { article: 'tdstudio-studio-v3', title: 'TD 工作室 · 首页' },
     '/sans/': { article: 'tdstudio-sans-v3', title: 'TD 工作室 · Sans' },
     '/zy1/': { article: 'tdstudio-zy1-v3', title: 'ZY1 · 音乐餐吧' },
-    '/zy2/': { article: 'tdstudio-zy2-v4', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · QQ飞车' },
+    '/zy2/': { article: 'tdstudio-zy2-v5', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · QQ飞车' },
     '/zy3/': { article: 'tdstudio-zy3-v3', title: 'ZY3 · LPL' },
     '/zy4/': { article: 'tdstudio-zy4-v5', title: 'ZY4 · 比特币商城' },
-    '/zy2-video/': { article: 'tdstudio-zy2-v4', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · 洛杉矶极限视频', hash: '#ev-video' }
+    '/zy2-video/': { view: 'video', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · 洛杉矶极限视频' }
   };
 
   function b64ToBytes(b) {
@@ -111,16 +111,16 @@
     var back = root.querySelector('[data-ev-back]');
     var progress = root.querySelector('[data-ev-progress]');
     var progressFill = root.querySelector('[data-ev-progress-fill]');
-    var embedPanel = root.querySelector('[data-ev-embed-video]');
-    var embedButton = root.querySelector('[data-ev-embed-play]');
-    var embedPlayer = root.querySelector('[data-ev-embed-player]');
+    var embedPanel = root.querySelector('[data-ev-video-view]');
+    var embedButton = root.querySelector('[data-ev-video-play]');
+    var embedPlayer = root.querySelector('[data-ev-video-player]');
     var frame = root.querySelector('[data-ev-frame]');
     var video = root.querySelector('[data-ev-video]');
     var busy = false;
     var videoBusy = false;
     var state = {
       k: null, iv: null, blobUrl: null, videoArticle: initialVideo, embedBlobUrl: null,
-      stack: [], hash: '', renderSettle: null
+      stack: [], hash: '', renderSettle: null, view: 'page'
     };
 
     if (login) login.href = API + '/api/auth/authorize?redirect=' + encodeURIComponent(location.href) + '&admin=0';
@@ -310,7 +310,7 @@
             frame.hidden = false;
             setProgress('hide');
             setStatus('正文已显示', 'ok');
-            if (embedPanel && state.videoArticle) embedPanel.hidden = false;
+            if (embedPanel) embedPanel.hidden = true;
             resolve();
           } else {
             setProgress('hide');
@@ -431,9 +431,10 @@
     function loadArticle(target, push) {
       if (busy || videoBusy || !target || !target.article) return;
       if (push) {
-        state.stack.push({ article: article, videoArticle: state.videoArticle, hash: '' });
+        state.stack.push({ view: 'page', article: article, videoArticle: state.videoArticle, hash: '' });
         updateBack();
       }
+      state.view = 'page';
       article = target.article;
       state.videoArticle = target.videoArticle || '';
       state.hash = target.hash || '';
@@ -490,12 +491,44 @@
       });
     }
 
+    function openVideoView(target, push) {
+      if (busy || videoBusy || !target || !target.videoArticle) return;
+      if (push) {
+        state.stack.push({ view: 'page', article: article, videoArticle: state.videoArticle, hash: '' });
+        updateBack();
+      }
+      state.view = 'video';
+      state.videoArticle = target.videoArticle;
+      state.hash = '';
+      state.k = null;
+      state.iv = null;
+      if (frame) frame.hidden = true;
+      if (login) login.hidden = true;
+      if (retry) retry.hidden = true;
+      if (play) play.hidden = true;
+      if (embedPanel) embedPanel.hidden = false;
+      if (embedPlayer) {
+        embedPlayer.hidden = true;
+        embedPlayer.onloadedmetadata = null;
+        embedPlayer.onerror = null;
+        try { embedPlayer.removeAttribute('src'); embedPlayer.load(); } catch (e) {}
+      }
+      if (state.embedBlobUrl) { try { URL.revokeObjectURL(state.embedBlobUrl); } catch (e) {} state.embedBlobUrl = null; }
+      if (embedButton) { embedButton.hidden = false; embedButton.disabled = false; }
+      setProgress('hide');
+      setStatus('点击播放加载视频');
+    }
+
     function navigateTo(path) {
       if (busy || videoBusy) return;
       var target = ROUTES[path];
       if (!target) {
         console.error('[encrypted-view] unknown route', path);
         setStatus('卡片内无法打开该链接：' + path, 'err');
+        return;
+      }
+      if (target.view === 'video') {
+        openVideoView(target, true);
         return;
       }
       if (target.article === article && !target.hash) return;
@@ -629,7 +662,8 @@
       if (busy || videoBusy || !state.stack.length) return;
       var prev = state.stack.pop();
       updateBack();
-      loadArticle(prev, false);
+      if (prev.view === 'video') openVideoView(prev, false);
+      else loadArticle(prev, false);
     });
     if (retry) retry.addEventListener('click', function () {
       loadArticle({ article: article, videoArticle: state.videoArticle, hash: state.hash }, false);
