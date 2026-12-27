@@ -1,11 +1,11 @@
 {{- $id := .Get "article_id" -}}
 {{- $back := .Get "back" -}}
-{{- $login := printf "https://blog.tmoc.qzz.io/api/auth/authorize?redirect=%s&admin=0" (.Page.Permalink | urlquery) -}}
+{{- $login := printf "https://blog.tmoc.qzz.io/login?redirect=%s&admin=0" (.Page.Permalink | urlquery) -}}
 <div class="blog-protected ev" data-ev data-article="{{ $id }}" data-ev-mode="video">
   <div class="ev-card">
     <div class="ev-head">
       <span class="ev-status" data-ev-status role="status" aria-live="polite">正在检查解锁状态…</span>
-      <a class="ev-login" data-ev-login href="{{ $login }}" target="_top" rel="noopener noreferrer" hidden>用 TD 账号登录解锁</a>
+      <a class="ev-login" data-ev-login href="{{ $login }}" target="_top" rel="noopener noreferrer" hidden>用 GitHub / TD 账号登录解锁</a>
       <button class="ev-retry" data-ev-retry type="button" hidden>重试</button>
       <button class="ev-play" data-ev-play type="button" hidden>加载并播放视频（约 27 MB）</button>
     </div>

@@ -279,12 +279,32 @@
 
       <section class="card">
         <h2 class="card-title">身份绑定</h2>
-        <p class="card-sub">GitHub 与 TD 可以分别绑定到同一个小屋账号；绑定后才能用对应方式登录，并参与对应的组织 / 团队判定。</p>
+        <p class="card-sub">GitHub 与 TD 可以分别绑定到同一个小屋账号；绑定后才能用对应方式登录，并参与对应的组织 / 团队判定。同一已验证邮箱（TD 的 email_verified / GitHub 的 primary+verified）首次登录时会自动关联到已有小屋账号；未验证邮箱不自动关联。</p>
         <div id="bindNote" class="note hidden"></div>
         <div id="bindGithub" class="sub"></div>
         <div id="bindTd" class="sub"></div>
         <div class="note">
           解绑当前登录方式后，当前浏览器会话在过期前仍有效，下次登录只能用剩余方式。至少保留一个登录方式；最后一个管理员账号也不能解绑其管理员身份。
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">注销小屋账号</h2>
+        <p class="card-sub">注销会删除这个小屋账号以及它的 GitHub / TD 绑定索引，当前账号的所有会话立即失效。</p>
+        <p class="warn">不会删除加密文章、密钥或密文；文章 ACL 里的 <code>acct:账号ID</code> 条目会变成无效条目（可让管理员在「管理」里删除），<code>gh:</code> / <code>td:</code> 身份条目在你用同一身份重新注册后仍可能匹配。最后一位管理员账号不能注销。</p>
+        <div class="row">
+          <button type="button" class="btn danger" id="delAcctBtn">注销我的小屋账号…</button>
+          <span class="msg" id="delAcctMsg"></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">合并另一个账号</h2>
+        <p class="card-sub">误注册了两个小屋账号时，可把另一个账号并入当前账号（当前账号保留）。仅当两个账号有共同的已验证邮箱时才能自助合并；否则请管理员在「管理 → 成员与账号」操作。</p>
+        <div class="row">
+          <input type="text" id="mergeSource" class="grow" placeholder="要并入当前账号的另一个小屋账号 ID" autocomplete="off">
+          <button type="button" class="btn" id="mergeBtn">合并进当前账号</button>
+          <span class="msg" id="mergeMsg"></span>
         </div>
       </section>
     </div>
@@ -348,7 +368,7 @@
 
       <section class="card">
         <h2 class="card-title">成员与账号</h2>
-        <p class="card-sub">绑定由用户在「个人资料」里登录后发起；不按邮箱自动合并；若身份已绑其他账号，需此处先解绑。</p>
+        <p class="card-sub">绑定由用户在「个人资料」里登录后发起；同一已验证邮箱会由登录流程自动关联；若身份已绑其他账号，需此处先解绑。误注册出两个账号时，可在此把来源账号合并进目标账号（搬绑定、保留管理员、改写文章里 <code>acct:</code> ACL）。</p>
         <div id="accountList"><p class="muted">加载中…</p></div>
       </section>
 
@@ -565,7 +585,14 @@
     not_bound: '未绑定',
     already_bound: '这个账号已经绑定过该登录方式，请先解绑再绑定',
     github_bound_elsewhere: '这个 GitHub 身份已经绑定到其他小屋账号，请管理员先在「成员与账号」里解绑',
-    td_bound_elsewhere: '这个 TD 身份已经绑定到其他小屋账号，请管理员先在「成员与账号」里解绑'
+    td_bound_elsewhere: '这个 TD 身份已经绑定到其他小屋账号，请管理员先在「成员与账号」里解绑',
+    // 邮箱自动关联 / 注销 / 合并
+    confirm_required: '需要二次确认后才能注销',
+    same_account: '不能把账号合并到它自己',
+    binding_conflict: '两个账号都有同一种登录方式（GitHub 或 TD）的绑定，无法自动合并；请先解绑其中一个再合并',
+    merge_verification_required: '两个账号没有共同的已验证邮箱，不能自助合并；请联系管理员在「成员与账号」中操作',
+    email_conflict: '这个已验证邮箱对应多个小屋账号，请管理员先合并账号后再登录',
+    email_identity_conflict: '这个已验证邮箱已绑定同一登录方式的另一个身份，请联系管理员处理'
   };
 
   function errorCode(r) {
@@ -1029,6 +1056,59 @@
     renderProfile();
     syncAdminTab();
     if (me) showNotice('已解绑 ' + label + '。', true);
+  }
+
+  /* 注销自己的小屋账号：确认弹窗 + 输入显示名/「注销」二次确认 */
+  async function deleteOwnAccount() {
+    if (!ME) return;
+    if (!confirm('注销小屋账号「' + (ME.name || ME.acct) + '」？\n\n将删除账号与 GitHub / TD 绑定，所有会话立即失效；加密文章、密钥、密文不受影响。')) return;
+    const typed = prompt('最后确认：请输入「注销」或你的显示名继续（取消则不清空）。');
+    if (typed === null) return;
+    const t = String(typed || '').trim();
+    if (t !== '注销' && t !== String(ME.name || '').trim()) {
+      alert('输入不一致，已取消注销。');
+      return;
+    }
+    const btn = $('delAcctBtn');
+    const msg = $('delAcctMsg');
+    const done = busy(btn, '注销中…');
+    const r = await sendJson('POST', '/api/account/delete', { confirm: true });
+    done();
+    if (!r.ok || (r.body && r.body.ok === false)) {
+      const text = friendlyError(r, '注销失败');
+      flash(msg, text, false);
+      showNotice(text, false);
+      return;
+    }
+    clearSession();
+    removeLocal(LEGACY_SKEY);
+    showNotice('账号已注销，正在返回登录页…', true);
+    setTimeout(function () { location.href = BLOG + '/login'; }, 400);
+  }
+
+  /* 自助合并：把另一个账号并入当前账号（需要共同已验证邮箱，服务端校验） */
+  async function mergeIntoMe() {
+    const input = $('mergeSource');
+    const msg = $('mergeMsg');
+    const source = String(input.value || '').trim();
+    if (!source) { flash(msg, '请填写要合并的小屋账号 ID', false); input.focus(); return; }
+    if (ME && source === ME.acct) { flash(msg, '不能合并自己', false); return; }
+    if (!confirm('确认把账号 ' + source + ' 合并进当前账号？\n将搬走它的绑定、保留管理员身份、改写文章里 acct:' + source + ' 的 ACL，并删除来源账号。')) return;
+    const btn = $('mergeBtn');
+    const done = busy(btn, '合并中…');
+    const r = await sendJson('POST', '/api/account/merge', { source: source });
+    done();
+    if (!r.ok || (r.body && r.body.ok === false)) {
+      const text = friendlyError(r, '合并失败');
+      flash(msg, text, false);
+      showNotice(text, false);
+      return;
+    }
+    input.value = '';
+    showNotice('已合并并刷新账号资料。', true);
+    const me = await refreshMe();
+    syncAdminTab();
+    if (me) renderProfile();
   }
 
   /* ================= 标签页 ================= */
@@ -1506,6 +1586,29 @@
       loadAccounts();
     };
     head.appendChild(roleBtn);
+
+    // 管理员合并：把本账号合并进另一个账号（来源账号被删）
+    const mergeBtn = button('合并到…', 'small');
+    mergeBtn.onclick = async function () {
+      const target = prompt('把账号「' + (a.name || id) + '」（ID: ' + id + '）合并进哪个账号？\n请输入目标账号 ID（合并后本账号会被删除）：', '');
+      if (target === null) return;
+      const tgt = String(target || '').trim();
+      if (!tgt) return;
+      if (tgt === id) { alert('目标不能是自己'); return; }
+      if (!confirm('确认把 ' + id + ' 合并进 ' + tgt + '？\n将搬走绑定、保留管理员身份、改写文章里 acct:' + id + ' 的 ACL，并删除来源账号。')) return;
+      const done = busy(mergeBtn, '合并中…');
+      const r = await sendJson('POST', '/api/admin/account/' + encodeURIComponent(id) + '/merge', { target: tgt });
+      done();
+      if (!r.ok || (r.body && r.body.ok === false)) {
+        showNotice(friendlyError(r, '合并失败'), false);
+        return;
+      }
+      showNotice('已合并：' + id + ' → ' + tgt + (r.body && r.body.rewritten ? '（改写 ' + r.body.rewritten + ' 篇文章 ACL）' : ''), true);
+      const me = await refreshMe();
+      syncAdminTab();
+      if (me) loadAccounts();
+    };
+    head.appendChild(mergeBtn);
     card.appendChild(head);
 
     card.appendChild(elem('div', 'muted id-line', '账号 ID：' + (id || '—')));
@@ -1669,6 +1772,9 @@
     $('genCopy').onclick = copyGenerated;
     $('genDownload').onclick = downloadGenerated;
     $('regBtn').onclick = registerArticle;
+
+    $('delAcctBtn').onclick = deleteOwnAccount;
+    $('mergeBtn').onclick = mergeIntoMe;
 
     $('friendAdd').onclick = addFriend;
     $('friendInput').addEventListener('keydown', function (e) {

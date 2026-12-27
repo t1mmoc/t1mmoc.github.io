@@ -123,7 +123,7 @@
       stack: [], hash: '', renderSettle: null, view: 'page'
     };
 
-    if (login) login.href = API + '/api/auth/authorize?redirect=' + encodeURIComponent(location.href) + '&admin=0';
+    if (login) login.href = API + '/login?redirect=' + encodeURIComponent(location.href) + '&admin=0';
 
     function setStatus(text, kind) {
       if (!status) return;

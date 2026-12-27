@@ -1,13 +1,13 @@
 {{- $id := .Get "article_id" -}}
 {{- $video := .Get "video_article_id" -}}
 {{- $videoTitle := .Get "video_title" | default "洛杉矶极限视频" -}}
-{{- $login := printf "https://blog.tmoc.qzz.io/api/auth/authorize?redirect=%s&admin=0" (.Page.Permalink | urlquery) -}}
+{{- $login := printf "https://blog.tmoc.qzz.io/login?redirect=%s&admin=0" (.Page.Permalink | urlquery) -}}
 <div class="blog-protected ev" data-ev data-article="{{ $id }}" data-ev-mode="page" data-video-article="{{ $video }}">
   <div class="ev-card">
     <div class="ev-head">
       <span class="ev-status" data-ev-status role="status" aria-live="polite">正在检查解锁状态…</span>
       <button class="ev-back" data-ev-back type="button" hidden>← 返回上一页</button>
-      <a class="ev-login" data-ev-login href="{{ $login }}" target="_top" rel="noopener noreferrer" hidden>用 TD 账号登录解锁</a>
+      <a class="ev-login" data-ev-login href="{{ $login }}" target="_top" rel="noopener noreferrer" hidden>用 GitHub / TD 账号登录解锁</a>
       <button class="ev-retry" data-ev-retry type="button" hidden>重试</button>
     </div>
     <div class="ev-progress" data-ev-progress hidden role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="ev-progress-fill" data-ev-progress-fill></div></div>
