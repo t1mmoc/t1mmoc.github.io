@@ -659,9 +659,23 @@
     ME = null;
   }
 
-  function loginUrl(provider) {
-    return BLOG + '/api/auth/authorize?provider=' + provider +
+  /* 登录：走 /api/auth/start 取 provider 授权地址；回调按当前发起源（github.io 或 CF 域）回到本域 */
+  async function startLogin(provider) {
+    const msg = $('loginMsg');
+    if (msg) {
+      msg.textContent = '正在前往 ' + (provider === 'github' ? 'GitHub' : 'TD') + ' 登录…';
+      msg.classList.remove('hidden');
+    }
+    const url = BLOG + '/api/auth/start?provider=' + encodeURIComponent(provider) +
       '&redirect=' + encodeURIComponent(location.href) + '&admin=0';
+    try {
+      const r = await fetch(url, { cache: 'no-store' });
+      const d = await r.json().catch(function () { return null; });
+      if (d && d.ok && d.url) { location.href = d.url; return; }
+      if (msg) { msg.textContent = (d && (d.message || d.error)) || '登录服务暂不可用，请稍后重试。'; msg.classList.remove('hidden'); }
+    } catch (e) {
+      if (msg) { msg.textContent = '无法连接登录服务，请检查网络后重试。'; msg.classList.remove('hidden'); }
+    }
   }
 
   /* 会话失效：清本地会话并切回登录页 */
@@ -1083,7 +1097,7 @@
     clearSession();
     removeLocal(LEGACY_SKEY);
     showNotice('账号已注销，正在返回登录页…', true);
-    setTimeout(function () { location.href = BLOG + '/login'; }, 400);
+    setTimeout(function () { location.href = '/login'; }, 400);
   }
 
   /* 自助合并：把另一个账号并入当前账号（需要共同已验证邮箱，服务端校验） */
@@ -1756,8 +1770,8 @@
     if (EVENTS_BOUND) return;
     EVENTS_BOUND = true;
 
-    $('loginGithub').onclick = function () { location.href = loginUrl('github'); };
-    $('loginTd').onclick = function () { location.href = loginUrl('td'); };
+    $('loginGithub').onclick = function () { startLogin('github'); };
+    $('loginTd').onclick = function () { startLogin('td'); };
 
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
       t.addEventListener('click', function () { switchTab(t.getAttribute('data-tab')); });

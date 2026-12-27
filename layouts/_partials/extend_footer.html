@@ -600,7 +600,7 @@ else init();
     } else {
       idEl.hidden = true;
       lg.hidden = false;                      // 未登录：显示「登录」，回跳当前页
-      lg.href = "https://blog.tmoc.qzz.io/login?redirect=" + encodeURIComponent(location.href) + "&admin=0";
+      lg.href = "/login?redirect=" + encodeURIComponent(location.href) + "&admin=0";
     }
   }
 
@@ -703,8 +703,8 @@ else init();
     if (lg) {
       // 模板已写好 /login 的静态 href（无 JS 也能登录）；这里只把 redirect 升级为「当前真实地址」，
       // 让 blog.tmoc.qzz.io 入口登录后留在主域、本地调试回跳本地。
-      var m0 = (lg.getAttribute("href") || "").indexOf("https://blog.tmoc.qzz.io/login") === 0;
-      if (m0) lg.href = "https://blog.tmoc.qzz.io/login?admin=0&redirect=" + encodeURIComponent(location.href);
+      var m0 = (lg.getAttribute("href") || "").indexOf("/login") === 0;
+      if (m0) lg.href = "/login?admin=0&redirect=" + encodeURIComponent(location.href);
     }
     if (idEl) idEl.addEventListener("click", function (e) {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;   // 组合键：照旧去 GitHub 主页

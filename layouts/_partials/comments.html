@@ -41,7 +41,7 @@
       try { sess = localStorage.getItem('blog_session') || ''; } catch (e) {}
       var login = '';
       try {
-        login = BLOG_API + '/api/auth/authorize?redirect=' + encodeURIComponent(location.href);
+        login = location.origin + '/login?provider=td&redirect=' + encodeURIComponent(location.href);
       } catch (e) {}
       return { giscus: { tdSession: sess, tdLoginUrl: login } };
     }

@@ -1,7 +1,7 @@
 {{- $id := .Get "article_id" -}}
 {{- $video := .Get "video_article_id" -}}
 {{- $videoTitle := .Get "video_title" | default "洛杉矶极限视频" -}}
-{{- $login := printf "https://blog.tmoc.qzz.io/login?redirect=%s&admin=0" (.Page.Permalink | urlquery) -}}
+{{- $login := printf "/login?redirect=%s&admin=0" (.Page.Permalink | urlquery) -}}
 <div class="blog-protected ev" data-ev data-article="{{ $id }}" data-ev-mode="page" data-video-article="{{ $video }}">
   <div class="ev-card">
     <div class="ev-head">
@@ -92,4 +92,4 @@
   .blog-protected.ev .ev-video { width: 100%; max-height: 80vh; border-radius: 8px; background: #000; }
   .blog-protected.ev [hidden] { display: none !important; }
 </style>
-<script src="/js/encrypted-view.js?v=20261227g" defer></script>
+<script src="/js/encrypted-view.js?v=20261227h" defer></script>

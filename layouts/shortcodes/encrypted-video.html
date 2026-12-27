@@ -1,6 +1,6 @@
 {{- $id := .Get "article_id" -}}
 {{- $back := .Get "back" -}}
-{{- $login := printf "https://blog.tmoc.qzz.io/login?redirect=%s&admin=0" (.Page.Permalink | urlquery) -}}
+{{- $login := printf "/login?redirect=%s&admin=0" (.Page.Permalink | urlquery) -}}
 <div class="blog-protected ev" data-ev data-article="{{ $id }}" data-ev-mode="video">
   <div class="ev-card">
     <div class="ev-head">
@@ -57,4 +57,4 @@
   .blog-protected.ev .ev-back a { color: var(--secondary, #555); }
   .blog-protected.ev [hidden] { display: none !important; }
 </style>
-<script src="/js/encrypted-view.js?v=20261227g" defer></script>
+<script src="/js/encrypted-view.js?v=20261227h" defer></script>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>登录 · 技术小屋</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f6f6f7;color:#1a1a1a}
+  .card{width:min(420px,calc(100vw - 48px));padding:24px;border-radius:14px;background:#fff;border:1px solid rgba(0,0,0,.1);box-shadow:0 4px 18px rgba(0,0,0,.08);box-sizing:border-box}
+  h1{font-size:18px;margin:0 0 8px}
+  .sub{font-size:13px;color:#666;line-height:1.6;margin:0 0 18px}
+  .btns{display:flex;flex-direction:column;gap:10px}
+  .btn{display:block;width:100%;text-align:center;padding:11px 16px;border-radius:9px;background:#24292f;color:#fff;border:0;text-decoration:none;font-size:14px;font-family:inherit;cursor:pointer}
+  .btn.gh{background:#1f883d}
+  .btn:disabled{opacity:.6;cursor:default}
+  .msg{min-height:20px;font-size:12px;color:#666;line-height:1.5;margin:12px 0 0}
+  .msg.err{color:#c00}
+  .msg.ok{color:#0a0}
+  .note{font-size:12px;color:#777;line-height:1.6;margin:14px 0 0}
+  a{color:#4f46e5}
+  @media (prefers-color-scheme:dark){body{background:#191a1c;color:#e6e6e6}.card{background:#24262a;border-color:rgba(255,255,255,.12)}.sub,.note,.msg{color:#b8b8b8}}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>登录技术小屋</h1>
+  <p class="sub">选一种方式登录；第一次登录会自动创建小屋账号，之后可在设置页绑定另一种身份。当前站点会保持你所在的域名，不会切去另一个站。</p>
+  <div class="btns">
+    <button type="button" class="btn gh" id="loginGithub">用 GitHub 登录</button>
+    <button type="button" class="btn" id="loginTd">用 TD 账号登录</button>
+  </div>
+  <p class="msg" id="loginMsg" role="status" aria-live="polite"></p>
+  <p class="note">GitHub 登录用于评论与 GitHub 身份解锁；TD 登录用于 TD team 解锁。两者绑定到同一个小屋账号。</p>
+</div>
+<script>
+(function () {
+  'use strict';
+  // 登录 API 仍在 blog.tmoc.qzz.io；页面本身留在发起源，授权回调也回到发起源。
+  var BLOG = 'https://blog.tmoc.qzz.io';
+  var q = new URLSearchParams(location.search);
+  var redirect = q.get('redirect') || (location.origin + '/');
+  var admin = q.get('admin') === '1' ? '1' : '0';
+  var busy = false;
+  var msg = document.getElementById('loginMsg');
+
+  function setMsg(text, kind) {
+    if (!msg) return;
+    msg.textContent = text || '';
+    msg.className = 'msg' + (kind ? ' ' + kind : '');
+  }
+
+  function start(provider, btn) {
+    if (busy) return;
+    busy = true;
+    var label = provider === 'github' ? 'GitHub' : 'TD';
+    if (btn) btn.disabled = true;
+    setMsg('正在前往 ' + label + ' 登录…', '');
+    var url = BLOG + '/api/auth/start?provider=' + encodeURIComponent(provider) +
+      '&redirect=' + encodeURIComponent(redirect) + '&admin=' + admin;
+    fetch(url, { cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return null; }); })
+      .then(function (d) {
+        if (d && d.ok && d.url) { location.href = d.url; return; }
+        busy = false;
+        if (btn) btn.disabled = false;
+        setMsg((d && (d.message || d.error)) || '登录服务暂不可用，请稍后重试。', 'err');
+      })
+      .catch(function () {
+        busy = false;
+        if (btn) btn.disabled = false;
+        setMsg('无法连接登录服务（blog.tmoc.qzz.io），请检查网络后重试。', 'err');
+      });
+  }
+
+  var gh = document.getElementById('loginGithub');
+  var td = document.getElementById('loginTd');
+  if (gh) gh.addEventListener('click', function () { start('github', gh); });
+  if (td) td.addEventListener('click', function () { start('td', td); });
+
+  // 评论区的「用 TD 账号登录」会带 provider=td，直接进对应 provider
+  var auto = q.get('provider');
+  if (auto === 'github' || auto === 'td') start(auto, auto === 'github' ? gh : td);
+})();
+</script>
+</body>
+</html>
