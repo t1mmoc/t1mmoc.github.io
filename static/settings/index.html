@@ -671,7 +671,11 @@
     try {
       const r = await fetch(url, { cache: 'no-store' });
       const d = await r.json().catch(function () { return null; });
-      if (d && d.ok && d.url) { location.href = d.url; return; }
+      if (d && d.ok && d.url) {
+        try { const st = new URL(d.url).searchParams.get('state'); if (st) sessionStorage.setItem('tmoc_auth_state', st); } catch (e) {}
+        location.href = d.url;
+        return;
+      }
       if (msg) { msg.textContent = (d && (d.message || d.error)) || '登录服务暂不可用，请稍后重试。'; msg.classList.remove('hidden'); }
     } catch (e) {
       if (msg) { msg.textContent = '无法连接登录服务，请检查网络后重试。'; msg.classList.remove('hidden'); }

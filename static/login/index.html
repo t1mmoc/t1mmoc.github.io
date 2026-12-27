@@ -62,7 +62,12 @@
     fetch(url, { cache: 'no-store' })
       .then(function (r) { return r.json().catch(function () { return null; }); })
       .then(function (d) {
-        if (d && d.ok && d.url) { location.href = d.url; return; }
+        if (d && d.ok && d.url) {
+          // 把本次 state 记在浏览器 sessionStorage，回调页核对（缓解登录 CSRF）
+          try { var st = new URL(d.url, location.href).searchParams.get('state'); if (st) sessionStorage.setItem('tmoc_auth_state', st); } catch (e) {}
+          location.href = d.url;
+          return;
+        }
         busy = false;
         if (btn) btn.disabled = false;
         setMsg((d && (d.message || d.error)) || '登录服务暂不可用，请稍后重试。', 'err');

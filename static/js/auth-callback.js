@@ -25,6 +25,15 @@
     setMsg('登录回调参数不完整，请重新登录。', 'err');
     return;
   }
+  // 与发起时写入 sessionStorage 的 state 比对（只对经 /login 或 /settings 发起、有记录的流生效）
+  try {
+    var saved = sessionStorage.getItem('tmoc_auth_state');
+    if (saved && saved !== state) {
+      setMsg('登录状态与当前浏览器不匹配，请回到登录页重新登录。', 'err');
+      return;
+    }
+    sessionStorage.removeItem('tmoc_auth_state');
+  } catch (e) {}
   // 先把 code/state 从地址栏抹掉
   try { history.replaceState({}, '', location.pathname); } catch (e) {}
 
