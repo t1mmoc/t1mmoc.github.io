@@ -574,9 +574,9 @@ else init();
   syncEmpty();
 })();
 </script>
-{{/* 头部 GitHub 身份（头像+用户名）：数据与背景共用 /api/me 缓存（tmoc_bg_me），未登录/接口异常时整体隐藏。
-     点用户名弹「登出」确认卡片（.gh-modal）：取消 / 点背景 / Esc 都关掉；Ctrl·⌘·Shift 点击仍走原链接去主页，
-     无 JS 时也是这个普通链接。 */}}
+{{/* 头部账号区：头像/用户名 → 个人设置（/settings/）；桌面端右侧「登出」按钮（窄屏隐藏）弹登出确认卡片。
+     数据与背景共用 /api/me 缓存（tmoc_bg_me），未登录/接口异常时整体隐藏。
+     卡片取消 / 点背景 / Esc 都关掉；设置页 /settings/ 内也可退出登录。 */}}
 <script>
 (function () {
   var KEY_ME = "tmoc_bg_me", KEY_SESS = "blog_session";
@@ -584,7 +584,7 @@ else init();
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function forget(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
-  var idEl = null, modal = null, lastFocus = null;
+  var idEl = null, outEl = null, modal = null, lastFocus = null;
 
   function render(m) {
     var lg = document.getElementById("gh-login");
@@ -593,12 +593,14 @@ else init();
       var shown = m.nm || m.gid;
       idEl.hidden = false;
       lg.hidden = true;
-      idEl.href = "https://github.com/" + m.gid;
-      idEl.title = shown + "（点击可登出 / 账号设置）";
+      if (outEl) outEl.hidden = false;
+      idEl.href = "/settings/";
+      idEl.title = shown + "（账号设置）";
       idEl.querySelector(".gh-avatar").src = m.av || ("https://github.com/" + m.gid + ".png?size=44");
       idEl.querySelector(".gh-name").textContent = shown;
     } else {
       idEl.hidden = true;
+      if (outEl) outEl.hidden = true;
       lg.hidden = false;                      // 未登录：显示「登录」，回跳当前页
       lg.href = "/login?redirect=" + encodeURIComponent(location.href) + "&admin=0";
     }
@@ -694,23 +696,21 @@ else init();
 
   // 评论区（giscus iframe）的「退出登录」也走这里：iframe 在第三方域，碰不到
   // localStorage 里的 blog_session，只能 postMessage 出来由父页代劳。
-  // 和点头像卡片的「退出登录」共用同一套逻辑，两处行为不会分叉。
+  // 和头部「登出」按钮共用同一套逻辑，两处行为不会分叉。
   window.__tdSignOut = doLogout;
 
   function boot() {
     idEl = document.getElementById("gh-identity");
     var lg = document.getElementById("gh-login");
+    outEl = document.getElementById("gh-logout");
     if (lg) {
       // 模板已写好 /login 的静态 href（无 JS 也能登录）；这里只把 redirect 升级为「当前真实地址」，
       // 让 blog.tmoc.qzz.io 入口登录后留在主域、本地调试回跳本地。
       var m0 = (lg.getAttribute("href") || "").indexOf("/login") === 0;
       if (m0) lg.href = "/login?admin=0&redirect=" + encodeURIComponent(location.href);
     }
-    if (idEl) idEl.addEventListener("click", function (e) {
-      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;   // 组合键：照旧去 GitHub 主页
-      e.preventDefault();
-      openModal();
-    });
+    // 头像/用户名是普通链接，直接去 /settings/（不拦截）；桌面端「登出」按钮弹确认卡片。
+    if (outEl) outEl.addEventListener("click", function () { openModal(); });
     var m = meCached();
     if (m && m.t && Date.now() - m.t < ME_TTL) render(m);
     document.addEventListener("blog:me", function () {

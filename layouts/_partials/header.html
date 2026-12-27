@@ -56,14 +56,17 @@
                         <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
                     </svg>
                 </button>
-                {{/* 静态直写 authorize URL：不依赖 JS 也能登录；JS 仅把 redirect 升级为「当前实际地址」
-                     （blog.tmoc.qzz.io 入口下可留在主域，静态兜底则回 GitHub Pages 同页） */}}
-                <a id="gh-login" class="gh-login" hidden rel="noopener"
-                   href="/login?admin=0&redirect={{ .Permalink | urlquery }}">登录</a>
-                <a id="gh-identity" class="gh-identity" hidden rel="me noopener" aria-haspopup="dialog" aria-label="账号">
-                    <img class="gh-avatar" alt="" width="28" height="28" referrerpolicy="no-referrer">
-                    <span class="gh-name"></span>
-                </a>
+                {{/* 账号区：头像/用户名 → 个人设置（/settings/）；桌面端右侧另有「登出」按钮（≤768px 隐藏，设置页内可退出）。
+                     静态 href 兜底不依赖 JS；JS 负责按登录态显示/隐藏并填入头像与名称。 */}}
+                <div class="gh-account" id="gh-account">
+                    <a id="gh-login" class="gh-login" hidden rel="noopener"
+                       href="/login?admin=0&redirect={{ .Permalink | urlquery }}">登录</a>
+                    <a id="gh-identity" class="gh-identity" hidden rel="me noopener" href="/settings/" aria-label="账号设置">
+                        <img class="gh-avatar" alt="" width="28" height="28" referrerpolicy="no-referrer">
+                        <span class="gh-name"></span>
+                    </a>
+                    <button id="gh-logout" class="gh-logout" type="button" hidden>登出</button>
+                </div>
                 {{- end }}
                 
                 {{- if (not site.Params.disableLangToggle) }}

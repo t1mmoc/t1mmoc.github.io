@@ -858,7 +858,7 @@ a.pm-tag:hover,
   .nf-card, .nf-ring, .nf-body { animation: none; }
 }
 
-/* ---------- 头部 GitHub 身份 / 登录按钮 ----------
+/* ---------- 头部 GitHub 身份 / 登录按钮 / 桌面端登出 ----------
    注意：主题的 `.logo a{font-size:24px;font-weight:700;display:flex}` 会把里面的 <a> 顶成标题样式，
    所以这里一律用 `.header-nav .gh-*` 提权（0,2,0 > 0,1,1），并显式归正字号/字重/块级行为。 */
 .header-nav .gh-login{display:inline-flex;align-items:center;width:auto;height:40px;min-height:0;box-sizing:border-box;padding:0 18px;border:1px solid var(--border,#e5e7eb);border-radius:8px;font-size:1rem;font-weight:400;color:var(--secondary,#6b7280);text-decoration:none;line-height:1}
@@ -869,29 +869,36 @@ a.pm-tag:hover,
 .header-nav .gh-identity .gh-avatar{border-radius:50%;display:block;width:28px;height:28px;background:var(--border,#888);flex:none}
 .header-nav .gh-identity .gh-name{font-size:1.08rem;font-weight:400;color:var(--secondary,#6b7280);max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .header-nav .gh-identity:hover .gh-name{color:var(--primary,#4f46e5)}
+.header-nav .gh-account{position:absolute;right:var(--gap);top:calc(var(--header-height, 60px) / 2);transform:translateY(-50%);display:inline-flex;align-items:center;gap:10px}  /* 头像/用户名 + 桌面端登出，整体靠右、中线对齐标题行（同主题切换按钮） */
+.header-nav .gh-logout{display:inline-flex;align-items:center;height:40px;box-sizing:border-box;padding:0 14px;cursor:pointer;background:transparent;border:1px solid var(--border,#e5e7eb);border-radius:8px;font-family:inherit;font-size:1rem;font-weight:400;color:var(--secondary,#6b7280);line-height:1;white-space:nowrap}
+.header-nav .gh-logout[hidden]{display:none}
+.header-nav .gh-logout:hover{color:#e5484d;border-color:#e5484d}
+.header-nav .gh-logout:focus-visible{outline:2px solid var(--primary,#4f46e5);outline-offset:2px}
 .header-nav{position:relative}
-#menu{margin-right:130px}             /* 全宽生效：给最右身份区留位，中间态放不下时导航自动换行 */
+#menu{margin-right:130px}             /* 全宽生效：给最右账号区留位，中间态放不下时导航自动换行 */
+@media (min-width: 769px){
+  #menu{margin-right:240px}           /* 桌面端：头像+用户名 + 「登出」按钮的整体预留 */
+}
 /* ≤600px：菜单强制独占第二行（flex-basis:100% 决定换行，不赌字体宽窄），
-   身份区绝对定位在第一行，第二行右侧没有东西，130px 预留纯属浪费——
+   账号区绝对定位在第一行，第二行右侧没有东西，预留纯属浪费——
    正是「友链被裁+右边空着一排」的根源 */
 @media (max-width: 600px){
   #menu{flex-basis:100%; margin-right:0}
 }
-/* 601–768px：菜单可能与标题同行，身份区（登录钮/头像）仍在最右，保留窄预留 */
+/* 601–768px：菜单可能与标题同行，账号区（登录钮/头像）仍在最右，保留窄预留 */
 @media (min-width: 601px) and (max-width: 768px){
   #menu{margin-right:84px}
 }
-.header-nav .gh-login,.header-nav .gh-identity{position:absolute;right:var(--gap);top:calc(var(--header-height, 60px) / 2);transform:translateY(-50%)}  /* 中心对齐标题行中线，高度自适应（与主题切换按钮一致） */
 @media (max-width: 768px){
   .header-nav .gh-login{padding:0 14px}   /* 高度与 PC 一致（40px），只收窄内边距 */
   .header-nav .gh-identity .gh-name{display:none}   /* 手机端只留头像 */
+  .header-nav .gh-logout{display:none}   /* 手机端不显示登出按钮：点头像去设置页，设置页内可退出 */
 }
 .bg-switch{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 /* 窄屏（≤600px）顶栏有 0.8rem 上下 padding、标题行盒 24px×1.8，
    绝对定位的身份区要按标题中线（12.8 + 43.2/2 ≈ 34.4px）对齐，而不是整行 60px 中线 */
 @media (max-width: 600px){
-  .header-nav #gh-identity,
-  .header-nav #gh-login{top:calc(0.8rem + 21.6px)}
+  .header-nav .gh-account{top:calc(0.8rem + 21.6px)}
 }
 
 /* ===== 搜索无结果 → 沉浸观赏背景（JS 驱动翻页） =====
@@ -911,8 +918,9 @@ body.zen .bg-switch:hover,
 body.zen .bg-switch:focus-visible,
 body.zen.zen-reveal .bg-switch { transform: translateX(0); opacity: 1; }   /* 桌面 hover / 移动端点一下呼出 */
 
-/* ===== 头部身份 → 登出确认卡片 =====
-   点右上角头像/用户名弹出：遮罩 + 居中卡片，取消/登出并列，Esc、点遮罩、点取消都关闭。
+/* ===== 头部「登出」按钮 → 登出确认卡片 =====
+   点右上角「登出」按钮弹出：遮罩 + 居中卡片，取消/登出并列，Esc、点遮罩、点取消都关闭。
+   头像/用户名不再弹卡片，直接跳转个人设置（/settings/）。
    卡片沿用站内的「半透明 + 模糊」语言，深浅色各一套；入场 180ms，位移+缩放一点点点缀。 */
 /* 滚动条位置常驻（scrollbar-gutter）：没有它，一锁滚动条就有 15px 宽度来回跳。
    有了它，`overflow:hidden` 只是「禁滚」，滚动条那格一直留着，宽度一动不动 —— 两行 CSS，不用 JS。 */
