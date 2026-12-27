@@ -10,18 +10,18 @@
     '/posts/2026-12-26-tdstudio-home/': { article: 'tdstudio-studio-v3', title: 'TD 工作室 · 首页' },
     '/posts/2026-12-26-tdstudio-sans/': { article: 'tdstudio-sans-v3', title: 'TD 工作室 · Sans' },
     '/posts/2026-12-26-tdstudio-zy1/': { article: 'tdstudio-zy1-v3', title: 'ZY1 · 音乐餐吧' },
-    '/posts/2026-12-26-tdstudio-zy2/': { article: 'tdstudio-zy2-v3', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · QQ飞车' },
+    '/posts/2026-12-26-tdstudio-zy2/': { article: 'tdstudio-zy2-v4', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · QQ飞车' },
     '/posts/2026-12-26-tdstudio-zy3/': { article: 'tdstudio-zy3-v3', title: 'ZY3 · LPL' },
     '/posts/2026-12-26-tdstudio-zy4/': { article: 'tdstudio-zy4-v5', title: 'ZY4 · 比特币商城' },
     '/posts/2026-12-26-tdstudio-zy4-register/': { article: 'tdstudio-zy4-register-v3', title: 'ZY4 · 比特币注册' },
-    '/posts/2026-12-26-tdstudio-zy2-video/': { article: 'tdstudio-zy2-v3', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · 洛杉矶极限视频', hash: '#zy2-video-block' },
+    '/posts/2026-12-26-tdstudio-zy2-video/': { article: 'tdstudio-zy2-v4', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · 洛杉矶极限视频', hash: '#ev-video' },
     '/studio/': { article: 'tdstudio-studio-v3', title: 'TD 工作室 · 首页' },
     '/sans/': { article: 'tdstudio-sans-v3', title: 'TD 工作室 · Sans' },
     '/zy1/': { article: 'tdstudio-zy1-v3', title: 'ZY1 · 音乐餐吧' },
-    '/zy2/': { article: 'tdstudio-zy2-v3', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · QQ飞车' },
+    '/zy2/': { article: 'tdstudio-zy2-v4', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · QQ飞车' },
     '/zy3/': { article: 'tdstudio-zy3-v3', title: 'ZY3 · LPL' },
     '/zy4/': { article: 'tdstudio-zy4-v5', title: 'ZY4 · 比特币商城' },
-    '/zy2-video/': { article: 'tdstudio-zy2-v3', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · 洛杉矶极限视频', hash: '#zy2-video-block' }
+    '/zy2-video/': { article: 'tdstudio-zy2-v4', videoArticle: 'tdstudio-zy2-video-v2', title: 'ZY2 · 洛杉矶极限视频', hash: '#ev-video' }
   };
 
   function b64ToBytes(b) {
@@ -74,6 +74,8 @@
       'function init(){' +
         'var links=document.querySelectorAll("a[href]");' +
         'for(var i=0;i<links.length;i++){(function(a){' +
+          'var h=a.getAttribute("href")||"";' +
+          'if(h==="#ev-video"||h==="#zy2-video-block"){a.addEventListener("click",function(ev){ev.preventDefault();try{parent.postMessage({type:"ev:video-request"},"*")}catch(e){}});return;}' +
           'var p=pathOf(a);if(!p||!isInternal(p))return;' +
           'a.removeAttribute("target");' +
           'a.addEventListener("click",function(ev){ev.preventDefault();try{parent.postMessage({type:"tdstudio:navigate",path:p},"*")}catch(e){}});' +
@@ -107,12 +109,17 @@
     var retry = root.querySelector('[data-ev-retry]');
     var play = root.querySelector('[data-ev-play]');
     var back = root.querySelector('[data-ev-back]');
+    var progress = root.querySelector('[data-ev-progress]');
+    var progressFill = root.querySelector('[data-ev-progress-fill]');
+    var embedPanel = root.querySelector('[data-ev-embed-video]');
+    var embedButton = root.querySelector('[data-ev-embed-play]');
+    var embedPlayer = root.querySelector('[data-ev-embed-player]');
     var frame = root.querySelector('[data-ev-frame]');
     var video = root.querySelector('[data-ev-video]');
     var busy = false;
     var videoBusy = false;
     var state = {
-      k: null, iv: null, blobUrl: null, videoArticle: initialVideo,
+      k: null, iv: null, blobUrl: null, videoArticle: initialVideo, embedBlobUrl: null,
       stack: [], hash: '', renderSettle: null
     };
 
@@ -124,21 +131,46 @@
       status.className = 'ev-status' + (kind ? ' ' + kind : '');
       status.hidden = !text;
     }
+    function setProgress(mode, value) {
+      if (!progress) return;
+      if (mode === 'hide') {
+        progress.hidden = true;
+        progress.classList.remove('indeterminate');
+        if (progressFill) progressFill.style.width = '0%';
+        progress.removeAttribute('aria-valuenow');
+        return;
+      }
+      progress.hidden = false;
+      if (mode === 'indeterminate') {
+        progress.classList.add('indeterminate');
+        if (progressFill) progressFill.style.width = '';
+        progress.removeAttribute('aria-valuenow');
+      } else {
+        progress.classList.remove('indeterminate');
+        var pct = Math.max(0, Math.min(100, Number(value) || 0));
+        if (progressFill) progressFill.style.width = pct + '%';
+        progress.setAttribute('aria-valuenow', String(Math.round(pct)));
+      }
+    }
     function log(stage, err, extra) {
       try { console.error('[encrypted-view]', stage, article, extra || '', err || ''); } catch (e) {}
     }
     function showLogin(text, err) {
+      setProgress('hide');
       setStatus(text || '需要登录：请用 TD 账号登录后解锁', 'err');
       if (login) login.hidden = false;
       if (retry) retry.hidden = true;
       if (play) play.hidden = true;
+      if (embedButton) embedButton.disabled = false;
       if (err) log('login', err);
     }
     function showRetry(text, stage, err) {
+      setProgress('hide');
       setStatus(text, 'err');
       if (login) login.hidden = true;
       if (retry) retry.hidden = false;
       if (play) play.hidden = true;
+      if (embedButton) embedButton.disabled = false;
       if (stage) log(stage, err, text);
     }
     function updateBack() {
@@ -184,6 +216,7 @@
       var attempt = 0;
       var prefix = label || '正在获取密文…';
       function once() {
+        setProgress('indeterminate');
         var ctrl = new AbortController();
         var idle = null;
         function touch() {
@@ -199,6 +232,7 @@
               throw e;
             }
             var total = Number(res.headers.get('content-length') || 0) || 0;
+            setProgress(total ? 'determinate' : 'indeterminate', total ? 0 : undefined);
             if (!res.body || !res.body.getReader) {
               return res.arrayBuffer().then(function (ab) { clearTimeout(idle); return new Uint8Array(ab); });
             }
@@ -211,8 +245,10 @@
                 if (r.done) { clearTimeout(idle); return concat(chunks); }
                 if (r.value && r.value.length) {
                   chunks.push(r.value); received += r.value.length;
-                  var pct = total ? Math.min(100, Math.round(received / total * 100)) + '% ' : '';
-                  setStatus(prefix + ' ' + pct + '(' + bytesHuman(received) + (total ? ' / ' + bytesHuman(total) : '') + ')');
+                  var pct = total ? Math.min(100, Math.round(received / total * 100)) : null;
+                  if (total) setProgress('determinate', pct);
+                  else setProgress('indeterminate');
+                  setStatus(prefix + ' ' + (total ? pct + '% ' : '') + '(' + bytesHuman(received) + (total ? ' / ' + bytesHuman(total) : '') + ')');
                 }
                 return pump();
               });
@@ -224,6 +260,7 @@
             if (e.httpStatus && e.httpStatus >= 400 && e.httpStatus < 500 && e.httpStatus !== 408 && e.httpStatus !== 429) throw e;
             attempt++;
             if (attempt >= MAX_ATTEMPTS) throw e;
+            setProgress('indeterminate');
             setStatus(prefix + '失败，重试中（' + attempt + '/' + (MAX_ATTEMPTS - 1) + '）…');
             return new Promise(function (r) { setTimeout(r, 250); }).then(once);
           });
@@ -247,8 +284,10 @@
 
     function fetchAndDecrypt(articleId, k, iv, label) {
       setStatus(label ? label : '解锁成功，正在获取密文…');
+      setProgress('indeterminate');
       return fetchCipher(articleId, label).then(function (ct) {
-        setStatus(label ? '密文已获取，正在解密…' : '密文已获取，正在解密…');
+        setStatus('密文已获取，正在解密…');
+        setProgress('indeterminate');
         return decrypt(k, iv, ct);
       });
     }
@@ -256,6 +295,7 @@
     function renderPage(html) {
       return new Promise(function (resolve, reject) {
         if (!frame) { reject(new Error('iframe missing')); return; }
+        setProgress('indeterminate');
         if (state.blobUrl) { try { URL.revokeObjectURL(state.blobUrl); } catch (e) {} }
         state.blobUrl = URL.createObjectURL(new Blob([injectProbe(html)], { type: 'text/html' }));
         var done = false, timer = null;
@@ -268,9 +308,13 @@
           frame.onerror = null;
           if (ok) {
             frame.hidden = false;
+            setProgress('hide');
             setStatus('正文已显示', 'ok');
+            if (embedPanel && state.videoArticle) embedPanel.hidden = false;
             resolve();
           } else {
+            setProgress('hide');
+            if (embedPanel) embedPanel.hidden = true;
             if (err && !err.stage) err.stage = 'render';
             reject(err || new Error('render failed'));
           }
@@ -302,9 +346,11 @@
           if (ok) {
             video.hidden = false;
             if (play) play.hidden = true;
+            setProgress('hide');
             setStatus('视频已就绪，可以播放', 'ok');
             resolve();
           } else {
+            setProgress('hide');
             var e = new Error(why || 'video render failed'); e.stage = 'render'; reject(e);
           }
         }
@@ -321,10 +367,12 @@
         if (mode === 'video') {
           var blob = new Blob([pt], { type: 'video/mp4' });
           setStatus('解密成功，正在加载视频…');
+          setProgress('indeterminate');
           return renderVideo(blob);
         }
         var html = new TextDecoder().decode(pt);
         setStatus('解密成功，正在渲染页面…');
+        setProgress('indeterminate');
         return renderPage(html);
       });
     }
@@ -368,6 +416,13 @@
     }
 
     function scrollCurrentHash() {
+      if (state.hash === '#ev-video') {
+        if (embedPanel) {
+          embedPanel.hidden = false;
+          try { embedPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+        }
+        return;
+      }
       if (state.hash && frame && frame.contentWindow) {
         try { frame.contentWindow.postMessage({ type: 'ev:scroll', hash: state.hash }, '*'); } catch (e) {}
       }
@@ -384,6 +439,7 @@
       state.hash = target.hash || '';
       state.k = null;
       state.iv = null;
+      if (embedPanel) embedPanel.hidden = true;
       var session = getSession();
       if (!session) {
         showLogin('需要登录：请用 TD 账号登录后解锁');
@@ -394,7 +450,17 @@
       if (retry) retry.hidden = true;
       if (play) play.hidden = true;
       if (frame) frame.hidden = true;
+      if (embedPanel) embedPanel.hidden = true;
+      if (embedPlayer) {
+        embedPlayer.hidden = true;
+        embedPlayer.onloadedmetadata = null;
+        embedPlayer.onerror = null;
+        try { embedPlayer.removeAttribute('src'); embedPlayer.load(); } catch (e) {}
+      }
+      if (state.embedBlobUrl) { try { URL.revokeObjectURL(state.embedBlobUrl); } catch (e) {} state.embedBlobUrl = null; }
+      if (embedButton) { embedButton.hidden = false; embedButton.disabled = false; }
       if (video) { video.hidden = true; try { video.removeAttribute('src'); video.load(); } catch (e) {} }
+      setProgress('indeterminate');
       setStatus('正在解锁…');
       unlock(session, article).then(function (u) {
         if (!u.ok) {
@@ -406,6 +472,7 @@
         state.iv = u.iv;
         if (mode === 'video') {
           busy = false;
+          setProgress('hide');
           setStatus('解锁成功，点击按钮加载视频');
           if (play) play.hidden = false;
           return;
@@ -436,24 +503,69 @@
     }
 
     function videoError(msg, stage, err) {
+      setProgress('hide');
       setStatus(msg, 'err');
       if (login) login.hidden = true;
       if (retry) retry.hidden = true;
+      if (embedButton) embedButton.disabled = false;
       sendFrame({ type: 'ev:video-error' });
       videoBusy = false;
       log(stage, err, msg);
     }
 
+    function renderEmbeddedVideo(pt) {
+      return new Promise(function (resolve, reject) {
+        if (!embedPlayer) { reject(new Error('embedded video player missing')); return; }
+        if (state.embedBlobUrl) { try { URL.revokeObjectURL(state.embedBlobUrl); } catch (e) {} }
+        state.embedBlobUrl = URL.createObjectURL(new Blob([pt], { type: 'video/mp4' }));
+        var done = false, timer = null;
+        function finish(ok, why) {
+          if (done) return;
+          done = true;
+          if (timer) clearTimeout(timer);
+          embedPlayer.onloadedmetadata = null;
+          embedPlayer.onerror = null;
+          if (ok) {
+            embedPlayer.hidden = false;
+            if (embedButton) { embedButton.hidden = true; embedButton.disabled = false; }
+            setProgress('hide');
+            setStatus('视频已就绪，可以播放', 'ok');
+            try { embedPlayer.play().catch(function () {}); } catch (e) {}
+            resolve();
+          } else {
+            var e = new Error(why || 'video load error'); e.stage = 'video-render';
+            setProgress('hide');
+            reject(e);
+          }
+        }
+        embedPlayer.onloadedmetadata = function () { finish(true); };
+        embedPlayer.onerror = function () { finish(false, 'video load error'); };
+        embedPlayer.src = state.embedBlobUrl;
+        try { embedPlayer.load(); } catch (e) {}
+        timer = setTimeout(function () { finish(false, '视频 15 秒内未加载'); }, RENDER_TIMEOUT);
+      });
+    }
+
     function loadEmbeddedVideo() {
       if (videoBusy || busy) return;
       if (!state.videoArticle) { videoError('视频未配置', 'video', null); return; }
+      if (embedPanel) {
+        embedPanel.hidden = false;
+        try { embedPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+      }
+      if (embedPlayer && embedPlayer.getAttribute('src') && !embedPlayer.hidden) {
+        setStatus('视频已就绪，可以播放', 'ok');
+        try { embedPlayer.play().catch(function () {}); } catch (e) {}
+        return;
+      }
       var session = getSession();
       if (!session) {
         showLogin('解锁视频失败：需要登录');
-        sendFrame({ type: 'ev:video-error' });
         return;
       }
       videoBusy = true;
+      if (embedButton) embedButton.disabled = true;
+      setProgress('indeterminate');
       setStatus('正在解锁视频…');
       unlock(session, state.videoArticle).then(function (u) {
         if (!u.ok) {
@@ -461,14 +573,12 @@
             if (u.error === 'bad_session') clearSession();
             log('video-unlock', null, u.error);
             showLogin('解锁视频失败：登录已过期，请重新登录');
-            sendFrame({ type: 'ev:video-error' });
             videoBusy = false;
             return;
           }
           if (u.error === 'forbidden') {
             log('video-unlock', null, 'forbidden');
             showLogin('解锁视频失败：当前账号不在授权名单（ACL）');
-            sendFrame({ type: 'ev:video-error' });
             videoBusy = false;
             return;
           }
@@ -476,10 +586,12 @@
           if (u.error === 'rate_limited') return videoError('解锁视频失败：请求过于频繁，请稍后再试', 'video-unlock', null);
           return videoError('解锁视频失败：HTTP ' + u.status + ' ' + (u.error || ''), 'video-unlock', null);
         }
+        setProgress('indeterminate');
         return fetchAndDecrypt(state.videoArticle, u.k, u.iv, '正在获取视频密文…').then(function (pt) {
-          setStatus('视频已获取，正在播放…');
-          sendFrame({ type: 'ev:video-bytes', bytes: pt }, [pt]);
-          setStatus('正文已显示', 'ok');
+          setStatus('视频密文已获取，正在加载视频…');
+          setProgress('indeterminate');
+          return renderEmbeddedVideo(pt);
+        }).then(function () {
           videoBusy = false;
         }).catch(function (e) {
           var msg;
@@ -487,6 +599,7 @@
           else if (e && e.httpStatus === 404) msg = '获取视频密文失败：HTTP 404';
           else if (e && e.httpStatus) msg = '获取视频密文失败：HTTP ' + e.httpStatus;
           else if (e && e.name === 'AbortError') msg = '获取视频密文失败：15 秒没有新数据（网络超时）';
+          else if (e && e.stage === 'video-render') msg = '渲染视频失败：' + (e.message || '视频未加载');
           else msg = '获取视频密文失败：网络错误（' + errorName(e) + '）';
           videoError(msg, 'video-cipher', e);
         });
@@ -521,6 +634,7 @@
     if (retry) retry.addEventListener('click', function () {
       loadArticle({ article: article, videoArticle: state.videoArticle, hash: state.hash }, false);
     });
+    if (embedButton) embedButton.addEventListener('click', function () { loadEmbeddedVideo(); });
     if (play) play.addEventListener('click', function () {
       if (busy || videoBusy) return;
       if (!state.k) { showLogin('请先登录解锁'); return; }

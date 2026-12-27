@@ -13,4 +13,4 @@ build:
   publishResources: true
 ---
 
-{{< encrypted-page article_id="tdstudio-zy2-v3" video_article_id="tdstudio-zy2-video-v2" >}}
+{{< encrypted-page article_id="tdstudio-zy2-v4" video_article_id="tdstudio-zy2-video-v2" video_title="洛杉矶极限视频" >}}
